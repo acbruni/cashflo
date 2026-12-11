@@ -261,7 +261,7 @@ export function AccountView(p: ViewProps) {
   const accounts = activeBankAccounts(p.ledger);
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   if (accounts.length === 1) return <AccountContent p={p} account={accounts[0]!} single />;
-  const open = openId === undefined ? accounts[0]!.id : accounts.some((a) => a.id === openId) ? openId : null;
+  const open = accounts.some((a) => a.id === openId) ? openId : null;
   return (
     <div className="space-y-4">
       {accounts.map((account) => {

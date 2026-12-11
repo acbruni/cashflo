@@ -223,13 +223,21 @@ export function SettingsView({
   const deleteAccount = (account: BankAccount) => {
     const now = Date.now();
     update((l) => {
-      const next = activeBankAccounts(l).map((a) => (a.id === account.id ? { ...a, deleted: true, updatedAt: now } : a));
-      const first = next.find((a) => !a.deleted);
+      const list = activeBankAccounts(l);
+      if (list.length <= 1) return l;
+      const next = list.map((a) => (a.id === account.id ? { ...a, deleted: true, updatedAt: now } : a));
+      const first = next.find((a) => !a.deleted)!;
       return {
         ...l,
         accounts: next,
-        initialBalanceCents: first?.initialBalanceCents ?? 0,
-        initialBalanceUpdatedAt: first?.initialBalanceUpdatedAt ?? now,
+        initialBalanceCents: first.initialBalanceCents,
+        initialBalanceUpdatedAt: first.initialBalanceUpdatedAt,
+        transactions: l.transactions.map((x) =>
+          !x.deleted && accountIdOf(x) === account.id ? { ...x, deleted: true, updatedAt: now } : x,
+        ),
+        rules: l.rules.map((x) =>
+          !x.deleted && accountIdOf(x) === account.id ? { ...x, active: false, deleted: true, updatedAt: now } : x,
+        ),
       };
     });
     setPage(null);
@@ -367,12 +375,11 @@ export function SettingsView({
       {page === "conto" && (
         <AccountPage
           account={selectedAccount}
-          canDelete={
-            accounts.length > 1 &&
-            !ledger.transactions.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id) &&
-            !ledger.rules.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id)
+          canDelete={accounts.length > 1}
+          deleteHasData={
+            ledger.transactions.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id) ||
+            ledger.rules.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id)
           }
-          deleteBlocked={accounts.length > 1}
           onSave={(name, cents) => saveAccount(selectedAccount, name, cents)}
           onDelete={() => deleteAccount(selectedAccount)}
         />
@@ -382,7 +389,7 @@ export function SettingsView({
           account={null}
           suggestedName={`Conto ${accounts.length + 1}`}
           canDelete={false}
-          deleteBlocked={false}
+          deleteHasData={false}
           onSave={addAccount}
           onDelete={null}
         />
@@ -483,14 +490,14 @@ function AccountPage({
   account,
   suggestedName,
   canDelete,
-  deleteBlocked,
+  deleteHasData,
   onSave,
   onDelete,
 }: {
   account: BankAccount | null;
   suggestedName?: string;
   canDelete: boolean;
-  deleteBlocked: boolean;
+  deleteHasData: boolean;
   onSave: (name: string, cents: number) => void;
   onDelete: (() => void) | null;
 }) {
@@ -544,11 +551,6 @@ function AccountPage({
       <button type="submit" className="btn-primary mt-5 w-full">
         {account ? "Salva" : "Aggiungi conto"}
       </button>
-      {account && deleteBlocked && !canDelete && (
-        <p className="mt-4 text-center text-sm text-[var(--dim)]">
-          Questo conto non si può eliminare perché contiene movimenti o abbonamenti.
-        </p>
-      )}
       {account && canDelete && onDelete && !confirmDelete && (
         <button
           type="button"
@@ -559,13 +561,20 @@ function AccountPage({
         </button>
       )}
       {account && canDelete && onDelete && confirmDelete && (
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-4">
+          <p className="mb-3 text-center text-sm">
+            {deleteHasData
+              ? "Verranno eliminati anche tutti i movimenti e gli abbonamenti di questo conto."
+              : "Eliminare questo conto?"}
+          </p>
+          <div className="flex justify-center gap-2">
           <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
             Annulla
           </button>
-          <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>
-            Sì, elimina
-          </button>
+            <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>
+              Sì, elimina
+            </button>
+          </div>
         </div>
       )}
     </form>
@@ -652,7 +661,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Landmark size={17} />,
         title: "Più conti",
-        text: "Se hai più di un conto, aggiungilo da Impostazioni › Saldi iniziali › Aggiungi conto, con un nome e quanto c'è sopra all'inizio. Da quel momento la pagina Conto diventa una lista: tocchi un conto e si apre il suo contenuto, con saldo, abbonamenti, movimenti e storico solo di quel conto; se ne apre uno alla volta. Con un conto solo, invece, resta tutto com'era. Dalle Impostazioni puoi anche rinominare un conto o correggerne il saldo iniziale.",
+        text: "Se hai più di un conto, aggiungilo da Impostazioni › Saldi iniziali › Aggiungi conto, con un nome e quanto c'è sopra all'inizio. Da quel momento la pagina Conto diventa una lista: tocchi un conto e si apre il suo contenuto, con saldo, abbonamenti, movimenti e storico solo di quel conto; se ne apre uno alla volta. Con un conto solo, invece, resta tutto com'era. Dalle Impostazioni puoi anche rinominare un conto, correggerne il saldo iniziale o eliminarlo con i suoi movimenti e abbonamenti; deve però restare almeno un conto.",
         steps: [
           "Apri Impostazioni › Saldi iniziali.",
           "Tocca Aggiungi conto, scrivi il nome e quanto c'è adesso sul conto.",
