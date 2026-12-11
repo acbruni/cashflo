@@ -1,7 +1,7 @@
 {
   "name": "Cashflo",
   "short_name": "Cashflo",
-  "description": "Entrate, uscite e saldo sempre sotto controllo.",
+  "description": "Conto, contanti, abbonamenti e budget sempre sotto controllo.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
@@ -24,6 +24,46 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Conto",
+      "short_name": "Conto",
+      "url": "./#/conto",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Contanti",
+      "short_name": "Contanti",
+      "url": "./#/contanti",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Budget",
+      "short_name": "Budget",
+      "url": "./#/budget",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

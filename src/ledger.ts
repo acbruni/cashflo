@@ -1,8 +1,12 @@
-export type Kind = "entrata" | "spesa";
+export type Kind = "entrata" | "spesa" | "trasferimento";
+export type MoneyKind = "entrata" | "spesa";
+export type Account = "conto" | "contanti";
+export type Frequency = "mese" | "anno";
 
 export type Tx = {
   id: string;
   kind: Kind;
+  account?: Account;
   amountCents: number;
   category: string;
   date: string;
@@ -15,7 +19,9 @@ export type Tx = {
 
 export type Rule = {
   id: string;
-  kind: Kind;
+  kind: MoneyKind;
+  account?: Account;
+  every?: Frequency;
   amountCents: number;
   category: string;
   note: string;
@@ -26,21 +32,42 @@ export type Rule = {
   deleted?: boolean;
 };
 
+export type Budget = {
+  id: string;
+  category: string;
+  amountCents: number;
+  every?: "mese" | "una";
+  from?: string;
+  to?: string | null;
+  updatedAt: number;
+  deleted?: boolean;
+};
+
+export const ALL_EXPENSES = "__tutte__";
+
 export type Ledger = {
   version: 2;
   initialBalanceCents: number;
   initialBalanceUpdatedAt: number;
+  initialCashCents: number;
+  initialCashUpdatedAt: number;
   transactions: Tx[];
   rules: Rule[];
+  budgets: Budget[];
 };
 
 export const emptyLedger = (): Ledger => ({
   version: 2,
   initialBalanceCents: 0,
   initialBalanceUpdatedAt: 0,
+  initialCashCents: 0,
+  initialCashUpdatedAt: 0,
   transactions: [],
   rules: [],
+  budgets: [],
 });
+
+export const accountOf = (x: { account?: Account }): Account => x.account ?? "conto";
 
 export function uid(): string {
   const c = globalThis.crypto;
@@ -56,7 +83,7 @@ export function todayLocal(): string {
 
 export const currentMonthKey = () => todayLocal().slice(0, 7);
 
-function shiftMonthKey(key: string, delta: number): string {
+export function shiftMonthKey(key: string, delta: number): string {
   const [y = 1970, m = 1] = key.split("-").map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -68,6 +95,7 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
   const added: Tx[] = [];
   for (const rule of ledger.rules) {
     if (!rule.active || rule.deleted) continue;
+    const step = rule.every === "anno" ? 12 : 1;
     let key = rule.startMonth;
     let guard = 0;
     while (key <= current && guard++ < 1200) {
@@ -78,6 +106,7 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
         added.push({
           id,
           kind: rule.kind,
+          account: accountOf(rule),
           amountCents: rule.amountCents,
           category: rule.category,
           date: `${key}-${String(day).padStart(2, "0")}`,
@@ -88,7 +117,7 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
         });
         existing.add(id);
       }
-      key = shiftMonthKey(key, 1);
+      key = shiftMonthKey(key, step);
     }
   }
   if (added.length === 0) return ledger;
@@ -107,12 +136,16 @@ function mergeById<T extends { id: string; updatedAt: number }>(a: T[], b: T[]):
 
 export function mergeLedgers(a: Ledger, b: Ledger): Ledger {
   const newerBalance = b.initialBalanceUpdatedAt > a.initialBalanceUpdatedAt ? b : a;
+  const newerCash = b.initialCashUpdatedAt > a.initialCashUpdatedAt ? b : a;
   return {
     version: 2,
     initialBalanceCents: newerBalance.initialBalanceCents,
     initialBalanceUpdatedAt: newerBalance.initialBalanceUpdatedAt,
+    initialCashCents: newerCash.initialCashCents,
+    initialCashUpdatedAt: newerCash.initialCashUpdatedAt,
     transactions: mergeById(a.transactions, b.transactions),
     rules: mergeById(a.rules, b.rules),
+    budgets: mergeById(a.budgets, b.budgets),
   };
 }
 
@@ -121,11 +154,15 @@ export function serializeLedger(l: Ledger): string {
     (x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id),
   );
   const rules = [...l.rules].sort((x, y) => x.id.localeCompare(y.id));
+  const budgets = [...l.budgets].sort((x, y) => x.id.localeCompare(y.id));
   const lines = [
     "{",
     `  "version": 2,`,
     `  "initialBalanceCents": ${l.initialBalanceCents},`,
     `  "initialBalanceUpdatedAt": ${l.initialBalanceUpdatedAt},`,
+    `  "initialCashCents": ${l.initialCashCents},`,
+    `  "initialCashUpdatedAt": ${l.initialCashUpdatedAt},`,
+    `  "budgets": [${budgets.length ? "\n" + budgets.map((b) => "    " + JSON.stringify(b)).join(",\n") + "\n  " : ""}],`,
     `  "rules": [${rules.length ? "\n" + rules.map((r) => "    " + JSON.stringify(r)).join(",\n") + "\n  " : ""}],`,
     `  "transactions": [${txs.length ? "\n" + txs.map((t) => "    " + JSON.stringify(t)).join(",\n") + "\n  " : ""}]`,
     "}",
@@ -134,7 +171,8 @@ export function serializeLedger(l: Ledger): string {
   return lines.join("\n");
 }
 
-const KIND = new Set(["entrata", "spesa"]);
+const KIND = new Set(["entrata", "spesa", "trasferimento"]);
+const MONEY_KIND = new Set(["entrata", "spesa"]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-\d{2}$/;
 
@@ -146,12 +184,16 @@ export function parseLedger(raw: unknown): Ledger {
   if (obj.version !== 2) throw new Error("Versione del file non riconosciuta");
   const txs = Array.isArray(obj.transactions) ? obj.transactions : [];
   const rules = Array.isArray(obj.rules) ? obj.rules : [];
+  const budgets = Array.isArray(obj.budgets) ? obj.budgets : [];
   return {
     version: 2,
     initialBalanceCents: Number(obj.initialBalanceCents) || 0,
     initialBalanceUpdatedAt: Number(obj.initialBalanceUpdatedAt) || 0,
+    initialCashCents: Number(obj.initialCashCents) || 0,
+    initialCashUpdatedAt: Number(obj.initialCashUpdatedAt) || 0,
     transactions: txs.filter(isTx),
     rules: rules.filter(isRule),
+    budgets: budgets.filter(isBudget),
   };
 }
 
@@ -163,10 +205,18 @@ function isTx(t: unknown): t is Tx {
   );
 }
 
+function isBudget(b: unknown): b is Budget {
+  const x = b as Budget;
+  return (
+    !!x && typeof x.id === "string" && typeof x.category === "string" && Number.isInteger(x.amountCents) && typeof x.updatedAt === "number" &&
+    (x.every !== "una" || (typeof x.from === "string" && DATE.test(x.from) && (x.to == null || DATE.test(x.to))))
+  );
+}
+
 function isRule(r: unknown): r is Rule {
   const x = r as Rule;
   return (
-    !!x && typeof x.id === "string" && KIND.has(x.kind) && Number.isInteger(x.amountCents) &&
+    !!x && typeof x.id === "string" && MONEY_KIND.has(x.kind) && Number.isInteger(x.amountCents) &&
     typeof x.category === "string" && MONTH.test(x.startMonth) && typeof x.updatedAt === "number"
   );
 }
@@ -206,7 +256,7 @@ function fromV1Backup(obj: Record<string, unknown>, now: number): Ledger {
     });
   }
   return {
-    version: 2,
+    ...emptyLedger(),
     initialBalanceCents: Number(obj.initialBalanceCents) || 0,
     initialBalanceUpdatedAt: now,
     transactions: transactions.filter(isTx),
@@ -237,8 +287,11 @@ export function parseCsv(text: string): Tx[] {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   const now = Date.now();
   const out: Tx[] = [];
+  const withAccount = /conto/i.test(rows[0]?.[2] ?? "");
   for (const r of rows.slice(1)) {
-    const [date = "", tipo = "", category = "", importo = "", note = ""] = r.map((c) => c.trim());
+    const cells = r.map((c) => c.trim());
+    const acc = withAccount ? (cells.splice(2, 1)[0] ?? "") : "";
+    const [date = "", tipo = "", category = "", importo = "", note = ""] = cells;
     if (!DATE.test(date)) continue;
     const num = importo.replace(/[€\s]/g, "");
     const normalized = num.includes(",") ? num.replace(/\./g, "").replace(",", ".") : num;
@@ -246,7 +299,8 @@ export function parseCsv(text: string): Tx[] {
     if (!Number.isFinite(cents) || cents === 0) continue;
     out.push({
       id: uid(),
-      kind: /entrat/i.test(tipo) ? "entrata" : "spesa",
+      kind: /entrat/i.test(tipo) ? "entrata" : /trasfer/i.test(tipo) ? "trasferimento" : "spesa",
+      account: /contant/i.test(acc) ? "contanti" : "conto",
       amountCents: Math.abs(cents),
       category: category || "Altro",
       date,

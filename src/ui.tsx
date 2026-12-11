@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { isAndroid } from "./platform";
 
 const money = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
 export const HIDDEN = "••••";
@@ -55,6 +56,24 @@ export function Sheet({
   wide?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  center = center && !isAndroid;
+  useEffect(() => {
+    if (!isAndroid) return;
+    const marker = `sheet-${Math.random().toString(36).slice(2)}`;
+    history.pushState({ ...(history.state ?? {}), sheet: marker }, "");
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      closeRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (!popped && history.state?.sheet === marker) history.back();
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
