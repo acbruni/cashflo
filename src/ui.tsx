@@ -43,7 +43,11 @@ export function Sheet({
   onClose,
   children,
   wide = false,
+  header,
+  center = false,
 }: {
+  center?: boolean;
+  header?: ReactNode;
   title: string;
   icon?: ReactNode;
   onClose: () => void;
@@ -63,7 +67,7 @@ export function Sheet({
   }, [onClose]);
   return (
     <div
-      className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
+      className={`sheet-backdrop fixed inset-0 z-50 flex justify-center ${center ? "sheet-center items-center px-4 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]" : "items-end sm:items-center sm:p-6"}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -71,9 +75,10 @@ export function Sheet({
     >
       <div
         ref={panel}
-        className={`sheet-panel box-border flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-[22px] bg-[var(--surface)] text-[var(--text)] shadow-2xl sm:rounded-[22px] ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}
+        className={`sheet-panel box-border flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden bg-[var(--surface)] text-[var(--text)] shadow-2xl ${center ? "max-w-md rounded-[28px]" : `rounded-t-[22px] sm:rounded-[22px] ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}`}
       >
-        <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border)] sm:hidden" aria-hidden />
+        {!center && <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border)] sm:hidden" aria-hidden />}
+        {header ?? (
         <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-3 sm:pt-5">
           <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
             {icon}
@@ -88,7 +93,8 @@ export function Sheet({
             <X size={18} aria-hidden />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        )}
+        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${center ? "pb-5" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]"}`}>
           {children}
         </div>
       </div>

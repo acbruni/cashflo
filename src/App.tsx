@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
   Cloud,
   CloudOff,
   Eye,
@@ -112,7 +113,7 @@ function TxRow({
       )}
       {open && confirm && (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
-          <span className="text-sm">Eliminare questa voce?</span>
+          <span className="text-sm">Eliminare questo movimento?</span>
           <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={onDelete}>Sì, elimina</button>
           <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
         </div>
@@ -129,6 +130,7 @@ export function App() {
   const [expandedYears, setExpandedYears] = useState<ReadonlySet<string>>(() => new Set());
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Tx | null>(null);
+  const [newKind, setNewKind] = useState<Kind>("spesa");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tutte" | Kind>("tutte");
@@ -184,13 +186,14 @@ export function App() {
     return { entrata: sort(e), spesa: sort(s) };
   }, [rows]);
 
-  const openAdd = useCallback(() => { setEditing(null); setFormOpen(true); }, []);
+  const openAdd = useCallback((k: Kind = "spesa") => { setEditing(null); setNewKind(k); setFormOpen(true); }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [role=dialog]")) return;
-      if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd(); }
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd("spesa"); }
+      else if (e.key === "e" || e.key === "E") { e.preventDefault(); openAdd("entrata"); }
       else if (e.key === "/") { e.preventDefault(); setSearchOpen(true); }
       else if (e.key === "h" || e.key === "H") setHidden((v) => !v);
     };
@@ -289,7 +292,7 @@ export function App() {
           </section>
         )}
         <div className="mt-4 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">{list.length} {list.length === 1 ? "voce" : "voci"}</h3>
+          <h3 className="text-sm font-semibold">{list.length} {list.length === 1 ? "movimento" : "movimenti"}</h3>
           <div className="flex gap-1" role="group" aria-label="Filtra per tipo">
             {([["tutte", "Tutte"], ["entrata", "Entrate"], ["spesa", "Spese"]] as const).map(([v, label]) => (
               <button
@@ -307,7 +310,7 @@ export function App() {
         </div>
         {shown.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--dim)]">
-            {list.length === 0 ? `Nessuna voce in ${monthLabel(month).toLowerCase()}: aggiungi la prima con «Nuova voce».` : "Nessuna voce con questo filtro."}
+            {list.length === 0 ? `Nessun movimento in ${monthLabel(month).toLowerCase()}: aggiungi il primo con «Aggiungi movimento».` : "Nessun movimento con questo filtro."}
           </p>
         ) : (
           <ul className="card mt-2 divide-y divide-[var(--border)]">
@@ -438,18 +441,22 @@ export function App() {
       </div>
       {rows.length === 0 && (
         <p className="mt-3 px-1 text-sm text-[var(--dim)]">
-          Non hai ancora registrato nessuna voce. Tocca «Nuova voce» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
+          Non hai ancora registrato nessun movimento. Tocca «Aggiungi movimento» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
         </p>
       )}
     </section>
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)]">
-      <header className="topbar sticky top-0 z-30">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-8">
+    <div className="min-h-[100lvh] text-[var(--text)]">
+      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
+      <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
+        <div className="contents">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img src="./icon-192.png" alt="" className="h-8 w-8 shrink-0 rounded-[9px]" />
+            <picture className="shrink-0">
+              <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
+            </picture>
             <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
           </div>
           <SyncBadge status={status} onClick={() => (config ? syncNow() : setSettingsOpen(true))} />
@@ -459,9 +466,7 @@ export function App() {
           <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
             <Settings size={17} aria-hidden />
           </button>
-          <button type="button" onClick={openAdd} title="Nuova voce ( N )" className="btn-primary hidden !h-9 !py-0 lg:flex">
-            <Plus size={17} aria-hidden /> Nuova voce
-          </button>
+          
         </div>
       </header>
 
@@ -469,34 +474,38 @@ export function App() {
         <div className="mx-auto max-w-6xl px-4 pt-3 lg:px-8">
           <button type="button" onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-3 text-left text-sm">
             <CloudOff size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
-            <span className="min-w-0 flex-1">Le voci sono salvate solo su questo dispositivo. <b>Collega GitHub</b> per averle ovunque.</span>
+            <span className="min-w-0 flex-1">I movimenti sono salvati solo su questo dispositivo. <b>Collega GitHub</b> per averle ovunque.</span>
           </button>
         </div>
       )}
 
-      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-32 pt-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-8 lg:px-8 lg:pb-12">
+      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-12 pt-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-8 lg:px-8 lg:pb-12">
         <div className="space-y-4 lg:sticky lg:top-[calc(env(safe-area-inset-top)+4.5rem)] lg:self-start">
           {hero}
           <ChartCard rows={rows} initialCents={ledger.initialBalanceCents} hidden={hidden} monthKey={monthKey} />
-          <p className="hidden px-1 text-xs text-[var(--dim)] lg:block">Scorciatoie: <kbd>N</kbd> nuova voce · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra/nascondi importi</p>
+          <p className="hidden px-1 text-xs text-[var(--dim)] lg:block">Scorciatoie: <kbd>N</kbd> nuovo movimento · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra/nascondi importi</p>
         </div>
-        <div className="min-w-0">{storico}</div>
-      </main>
-
-      <div className="bottombar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={openAdd} className="btn-primary h-13 flex-1 !rounded-full text-base shadow-lg">
-            <Plus size={21} aria-hidden /> Nuova voce
+        <div className="min-w-0">
+          <button type="button" onClick={() => openAdd("spesa")} className="card add-card mb-6 flex w-full items-center gap-3 px-4 py-3.5 text-left">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] shadow-sm">
+              <Plus size={21} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Aggiungi movimento</span>
+              <span className="block text-sm text-[var(--dim)]">Entrata o uscita</span>
+            </span>
+            <ChevronRight size={20} aria-hidden className="shrink-0 text-[var(--dim)]" />
           </button>
+          {storico}
         </div>
-      </div>
+      </main>
 
       {searchOpen && (
         <div className="sheet-backdrop fixed inset-0 z-50 flex justify-center sm:items-start sm:p-6 sm:pt-[10vh]" role="dialog" aria-modal="true" aria-label="Cerca" onMouseDown={(e) => e.target === e.currentTarget && (setSearchOpen(false), setQuery(""))}>
           <div className="sheet-panel flex h-full w-full flex-col bg-[var(--bg)] sm:h-auto sm:max-h-[75vh] sm:max-w-2xl sm:rounded-[22px] sm:bg-[var(--surface)] sm:shadow-2xl">
             <div className="flex items-center gap-2 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4">
               <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Cerca in tutte le voci</span>
+                <span className="sr-only">Cerca in tutti i movimenti</span>
                 <Search size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
                 <input
                   autoFocus
@@ -515,9 +524,9 @@ export function App() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {query.trim() === "" ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Cerca in tutte le voci, di tutti gli anni.</p>
+                <p className="mt-6 text-center text-sm text-[var(--dim)]">Cerca in tutti i movimenti, di tutti gli anni.</p>
               ) : searchResults.length === 0 ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessuna voce trovata.</p>
+                <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessun movimento trovato.</p>
               ) : (
                 <>
                   <p className="mt-2 text-xs text-[var(--dim)]">
@@ -537,7 +546,7 @@ export function App() {
         <Sheet title="Benvenuto in Cashflo" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
             <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
-            <p className="mt-4 text-center">Il tuo registro di entrate e spese: saldo, storico mese per mese, grafici e voci ricorrenti.</p>
+            <p className="mt-4 text-center">Il tuo registro di entrate e spese: saldo, storico mese per mese, grafici e movimenti ricorrenti.</p>
             <p className="mt-4 font-semibold">Dove vuoi salvare i tuoi movimenti?</p>
             <button type="button" onClick={() => closeWelcome(false)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--bg)] p-4 text-left">
               <CloudOff size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--dim)]" />
@@ -561,6 +570,7 @@ export function App() {
       {formOpen && (
         <TxForm
           editing={editing}
+          initialKind={newKind}
           usedCategories={usedCategories}
           onSave={saveDraft}
           onClose={() => { setFormOpen(false); setEditing(null); }}
