@@ -10,7 +10,6 @@ import {
   LogOut,
   QrCode,
   RefreshCw,
-  Repeat,
   Settings,
   Upload,
 } from "lucide-react";
@@ -55,9 +54,16 @@ export function buildCsv(l: Ledger): ExportFile {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const rows = l.transactions.filter((t) => !t.deleted).sort((a, b) => b.date.localeCompare(a.date));
   const lines = [
-    "Data;Tipo;Categoria;Importo (€);Nota",
+    "Data;Tipo;Conto;Categoria;Importo (€);Nota",
     ...rows.map((t) =>
-      [t.date, t.kind === "entrata" ? "Entrata" : "Spesa", cell(t.category), (t.amountCents / 100).toFixed(2).replace(".", ","), cell(t.note)].join(";"),
+      [
+        t.date,
+        t.kind === "entrata" ? "Entrata" : t.kind === "spesa" ? "Spesa" : "Trasferimento",
+        (t.account ?? "conto") === "contanti" ? "Contanti" : "Conto",
+        cell(t.category),
+        (t.amountCents / 100).toFixed(2).replace(".", ","),
+        cell(t.note),
+      ].join(";"),
     ),
   ];
   return { filename: `cashflo-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
@@ -98,7 +104,6 @@ export function SettingsSheet({
     <Sheet title="Impostazioni" icon={<Settings size={18} aria-hidden />} onClose={onClose} wide>
       <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />
       <BalanceSection ledger={ledger} update={update} hidden={hidden} />
-      <RulesSection ledger={ledger} update={update} hidden={hidden} />
       <DataSection ledger={ledger} update={update} />
       <p className="mt-6 text-center text-xs text-[var(--dim)]">
         Cashflo · i dati restano sul dispositivo e, se collegata, nella tua repo GitHub.
@@ -235,55 +240,39 @@ function SyncSection({
 }
 
 function BalanceSection({ ledger, update, hidden }: { ledger: Ledger; update: (fn: (l: Ledger) => Ledger) => void; hidden: boolean }) {
-  const [value, setValue] = useState(centsToInput(ledger.initialBalanceCents));
+  const [conto, setConto] = useState(centsToInput(ledger.initialBalanceCents));
+  const [cash, setCash] = useState(centsToInput(ledger.initialCashCents));
   const [msg, setMsg] = useState("");
   const save = (e: FormEvent) => {
     e.preventDefault();
-    const cents = parseAmountToCents(value, true);
-    if (cents === null) return setMsg("Importo non valido, per esempio 1.250,00 (può essere negativo).");
-    update((l) => ({ ...l, initialBalanceCents: cents, initialBalanceUpdatedAt: Date.now() }));
-    setMsg("Saldo iniziale salvato.");
+    const a = parseAmountToCents(conto, true);
+    const b = parseAmountToCents(cash, true);
+    if (a === null || b === null) return setMsg("Importo non valido, per esempio 1.250,00 (può essere negativo).");
+    const now = Date.now();
+    update((l) => ({
+      ...l,
+      ...(a !== l.initialBalanceCents ? { initialBalanceCents: a, initialBalanceUpdatedAt: now } : {}),
+      ...(b !== l.initialCashCents ? { initialCashCents: b, initialCashUpdatedAt: now } : {}),
+    }));
+    setMsg("Saldi iniziali salvati.");
   };
   return (
-    <Section title="Saldo iniziale" icon={<span aria-hidden>€</span>}>
-      <p className="text-sm text-[var(--dim)]">Il punto di partenza da cui si calcola il saldo totale. Attuale: {fmt(ledger.initialBalanceCents, hidden)}</p>
-      <form onSubmit={save} className="mt-3 flex gap-2">
-        <input className="field flex-1" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Saldo iniziale in euro" />
+    <Section title="Saldi iniziali" icon={<span aria-hidden>€</span>}>
+      <p className="text-sm text-[var(--dim)]">
+        I punti di partenza da cui si calcolano i saldi. Attuali: conto {fmt(ledger.initialBalanceCents, hidden)}, contanti {fmt(ledger.initialCashCents, hidden)}.
+      </p>
+      <form onSubmit={save} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">Conto</span>
+          <input className="field" inputMode="decimal" value={conto} onChange={(e) => setConto(e.target.value)} />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block font-medium">Contanti</span>
+          <input className="field" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} />
+        </label>
         <button type="submit" className="btn-primary">Salva</button>
       </form>
       {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
-    </Section>
-  );
-}
-
-function RulesSection({ ledger, update, hidden }: { ledger: Ledger; update: (fn: (l: Ledger) => Ledger) => void; hidden: boolean }) {
-  const rules = ledger.rules.filter((r) => r.active && !r.deleted);
-  return (
-    <Section title="Movimenti ricorrenti" icon={<Repeat size={15} aria-hidden />}>
-      {rules.length === 0 ? (
-        <p className="text-sm text-[var(--dim)]">Nessun movimento mensile attivo. Attiva «Ripeti ogni mese» quando aggiungi un movimento.</p>
-      ) : (
-        <ul className="divide-y divide-[var(--border)]">
-          {rules.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{r.category}{r.note ? ` · ${r.note}` : ""}</span>
-                <span className="block text-xs text-[var(--dim)]">Il giorno {r.day} di ogni mese</span>
-              </span>
-              <span className="shrink-0 text-sm font-semibold" style={{ color: r.kind === "entrata" ? "var(--accent)" : "var(--expense)" }}>
-                {r.kind === "entrata" ? "+" : "−"}{fmt(r.amountCents, hidden)}
-              </span>
-              <button
-                type="button"
-                className="btn !px-2.5 !py-1 text-xs"
-                onClick={() => update((l) => ({ ...l, rules: l.rules.map((x) => (x.id === r.id ? { ...x, active: false, updatedAt: Date.now() } : x)) }))}
-              >
-                Ferma
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </Section>
   );
 }

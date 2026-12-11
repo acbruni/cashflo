@@ -1,18 +1,40 @@
 # Cashflo
 
-Cashflo è un'applicazione web per la gestione delle finanze personali: registra entrate e uscite, calcola il saldo e ne mostra l'andamento nel tempo. È ottimizzata per iPhone, iPad e Mac, si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
+Cashflo è un'applicazione web per la gestione delle finanze personali. Tiene separati il conto e i contanti, registra in automatico abbonamenti e spese ricorrenti, prevede l'andamento del saldo e permette di fissare dei budget di spesa. Si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
 
 **Indirizzo:** https://acbruni.github.io/cashflo/
 
-## Funzionalità
+## Sezioni
 
-- **Saldo totale**, con le entrate e le uscite del mese corrente e la possibilità di nascondere tutti gli importi
-- **Grafico dell'andamento del saldo** per periodo (1, 3, 6 o 12 mesi), con la variazione del periodo e il saldo di un giorno specifico al tocco
-- **Confronto mensile** tra entrate e uscite (6 o 12 mesi)
-- **Storico** organizzato per anni e mesi: ogni mese riporta i propri movimenti e la ripartizione delle uscite per categoria
-- **Inserimento rapido** dei movimenti, con categorie predefinite e possibilità di crearne di nuove
-- **Movimenti ricorrenti** mensili (ad esempio affitto o stipendio), generati automaticamente a ogni nuovo mese
+L'applicazione è organizzata in tre sezioni, raggiungibili dal menu principale. Accanto al menu si trovano la ricerca, lo stato della sincronizzazione e le impostazioni.
+
+### Conto
+
+- **Saldo del conto**, con le entrate e le uscite del mese corrente e il saldo previsto a fine mese
+- **Abbonamenti e spese ricorrenti**, mensili o annuali, registrati automaticamente a ogni scadenza, con il costo mensile complessivo e la data del prossimo addebito
+- **Addebiti dei prossimi 30 giorni**
+- **Grafico con previsione:** l'andamento del saldo fino a oggi e, tratteggiato, quello previsto in base agli addebiti programmati
+- **Storico** organizzato per anni e mesi, con la ripartizione delle uscite per categoria
+
+### Contanti
+
+- **Saldo del denaro liquido**, tenuto separato dai movimenti digitali
+- **Prelievi e versamenti**, che spostano il denaro tra conto e contanti senza modificare il totale
+- **Spese in contanti**, con grafico e storico dedicati
+
+### Budget
+
+- **Budget una tantum:** una cifra da destinare a uno scopo (ad esempio 50 € per i regali), con data di inizio ed eventuale scadenza
+- **Budget mensili:** un tetto di spesa che si rinnova ogni mese, per categoria o per tutte le uscite
+- Per ogni budget sono indicati la cifra spesa, quella rimanente o l'eventuale sforamento e l'elenco delle spese conteggiate; un avviso segnala il superamento dell'80%
+- I budget conclusi restano consultabili con il relativo esito
+
+Vengono conteggiate le uscite della categoria del budget, sia dal conto sia in contanti.
+
+### Altre funzioni
+
 - **Ricerca** tra tutti i movimenti
+- **Importi nascosti** con un tocco
 - **Esportazione** in CSV, backup completo e importazione
 - **Funzionamento offline**
 
@@ -23,7 +45,7 @@ Questo repository contiene esclusivamente il codice dell'applicazione: nessun da
 Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 
 - **Solo sul dispositivo.** Non è richiesto alcun account; i dati possono essere esportati in qualsiasi momento.
-- **In un repository privato GitHub.** I dati vengono sincronizzati tra tutti i dispositivi e ogni modifica è registrata nella cronologia del repository.
+- **In un repository privato GitHub.** I dati, compresi abbonamenti e budget, vengono sincronizzati tra tutti i dispositivi e ogni modifica è registrata nella cronologia del repository.
 
 In entrambi i casi i dati non transitano da server di terze parti: restano sul dispositivo oppure vengono inviati direttamente a GitHub. Gli aggiornamenti dell'applicazione non modificano in alcun modo i dati salvati.
 
@@ -37,10 +59,13 @@ Per configurare ulteriori dispositivi è sufficiente inquadrare il codice QR dis
 
 La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodicamente mentre è in uso; può essere avviata manualmente toccando l'icona della nuvola. Alla scadenza del token l'applicazione lo segnala ed è sufficiente generarne uno nuovo.
 
-## Installazione
+## Installazione e piattaforme
 
 - **iPhone e iPad:** in Safari, *Condividi → Aggiungi alla schermata Home*.
+- **Android:** in Chrome, *menu → Installa app* (oppure *Aggiungi a schermata Home*).
 - **Mac:** in Safari, *File → Aggiungi al Dock*.
+
+L'interfaccia si adatta al sistema operativo. Su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide, barra delle sezioni flottante e schede centrate. Su Android segue Material 3: barra di navigazione inferiore, pulsante di azione flottante, pannelli che salgono dal basso, chiusura con il tasto Indietro, interruttori e font di sistema e una leggera vibrazione al salvataggio; tenendo premuta l'icona dell'app sono disponibili le scorciatoie per le singole sezioni. Sul computer le sezioni sono raggiungibili anche dalla tastiera (tasti 1, 2 e 3).
 
 Aperta dalla schermata Home, l'applicazione occupa l'intero schermo. Gli aggiornamenti vengono scaricati automaticamente all'avvio.
 

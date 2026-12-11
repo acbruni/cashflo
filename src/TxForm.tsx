@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import { todayLocal, type Kind, type Tx } from "./ledger";
+import { accountOf, todayLocal, type Account, type MoneyKind, type Tx } from "./ledger";
 import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./ui";
 
-export const DEFAULT_CATEGORIES: Record<Kind, string[]> = {
+export const DEFAULT_CATEGORIES: Record<MoneyKind, string[]> = {
   entrata: ["Stipendio", "Rimborsi"],
   spesa: ["Spesa", "Casa", "Trasporti", "Salute", "Svago", "Abbigliamento"],
 };
@@ -11,7 +11,8 @@ export const DEFAULT_CATEGORIES: Record<Kind, string[]> = {
 const NEW_CATEGORY = "__nuova__";
 
 export type TxDraft = {
-  kind: Kind;
+  kind: MoneyKind;
+  account: Account;
   amountCents: number;
   category: string;
   date: string;
@@ -19,14 +20,14 @@ export type TxDraft = {
   recurring: boolean;
 };
 
-function shiftDay(iso: string, delta: number): string {
+export function shiftDay(iso: string, delta: number): string {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + delta);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-function dateLabel(iso: string): string {
+export function dateLabel(iso: string): string {
   const today = todayLocal();
   const pretty = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`));
   if (iso === today) return `Oggi, ${pretty}`;
@@ -37,20 +38,25 @@ function dateLabel(iso: string): string {
 export function TxForm({
   editing,
   initialKind = "spesa",
+  initialAccount = "conto",
+  initialCategory,
   usedCategories,
   onSave,
   onClose,
 }: {
   editing: Tx | null;
-  initialKind?: Kind;
-  usedCategories: Record<Kind, string[]>;
+  initialKind?: MoneyKind;
+  initialAccount?: Account;
+  initialCategory?: string;
+  usedCategories: Record<MoneyKind, string[]>;
   onSave: (draft: TxDraft) => void;
   onClose: () => void;
 }) {
-  const startKind = editing?.kind ?? initialKind;
-  const [kind, setKind] = useState<Kind>(startKind);
+  const startKind: MoneyKind = editing && editing.kind !== "trasferimento" ? editing.kind : initialKind;
+  const [kind, setKind] = useState<MoneyKind>(startKind);
+  const [account, setAccount] = useState<Account>(editing ? accountOf(editing) : initialAccount);
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
-  const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORIES[startKind][0]!);
+  const [category, setCategory] = useState(editing?.category ?? initialCategory ?? DEFAULT_CATEGORIES[startKind][0]!);
   const [newCat, setNewCat] = useState("");
   const [date, setDate] = useState(editing?.date ?? todayLocal());
   const [note, setNote] = useState(editing?.note ?? "");
@@ -66,10 +72,11 @@ export function TxForm({
     const list = [...DEFAULT_CATEGORIES[kind]];
     for (const c of usedCategories[kind]) if (!list.includes(c)) list.push(c);
     if (editing && editing.kind === kind && !list.includes(editing.category)) list.push(editing.category);
+    if (initialCategory && kind === "spesa" && !list.includes(initialCategory)) list.push(initialCategory);
     return list;
-  }, [kind, usedCategories, editing]);
+  }, [kind, usedCategories, editing, initialCategory]);
 
-  const changeKind = (k: Kind) => {
+  const changeKind = (k: MoneyKind) => {
     setKind(k);
     setCategory(DEFAULT_CATEGORIES[k][0]!);
   };
@@ -86,12 +93,12 @@ export function TxForm({
     const cat = (addingCat ? newCat : category).trim().slice(0, 40);
     if (!cat) return setError("Scrivi il nome della nuova categoria.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Scegli una data.");
-    onSave({ kind, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: !editing && recurring });
+    onSave({ kind, account, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: !editing && recurring });
   };
 
   const header = (
-    <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1 pt-2 sm:pt-4">
-      <button type="button" onClick={onClose} className="justify-self-start px-1 py-2 text-[17px]" style={{ color: accent }}>
+    <div className="form-header grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1 pt-2 sm:pt-4">
+      <button type="button" onClick={onClose} className="form-cancel justify-self-start px-1 py-2 text-[17px]" style={{ color: accent }}>
         Annulla
       </button>
       <h2 className="text-[17px] font-semibold">{editing ? "Modifica movimento" : "Nuovo movimento"}</h2>
@@ -99,7 +106,7 @@ export function TxForm({
         type="button"
         onClick={() => submit()}
         disabled={!canSave}
-        className="justify-self-end px-1 py-2 text-[17px] font-semibold disabled:opacity-35"
+        className="form-confirm justify-self-end px-1 py-2 text-[17px] font-semibold disabled:opacity-35"
         style={{ color: accent }}
       >
         {editing ? "Salva" : "Aggiungi"}
@@ -140,7 +147,7 @@ export function TxForm({
           <span className="font-display text-[32px] font-semibold">€</span>
         </div>
 
-        <div className="mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
+        <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
           <label className={`${row} relative`}>
             <span className="flex-1 text-[15px]">Categoria</span>
             <span className="truncate text-[15px] text-[var(--dim)]">{addingCat ? "Nuova categoria" : category}</span>
@@ -169,6 +176,20 @@ export function TxForm({
             </div>
           )}
           <label className={`${row} relative`}>
+            <span className="flex-1 text-[15px]">{income ? "Ricevuto su" : "Pagato con"}</span>
+            <span className="text-[15px] text-[var(--dim)]">{account === "conto" ? "Conto" : "Contanti"}</span>
+            <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
+            <select
+              aria-label={income ? "Ricevuto su" : "Pagato con"}
+              value={account}
+              onChange={(e) => { setAccount(e.target.value as Account); if (e.target.value === "contanti") setRecurring(false); }}
+              className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+            >
+              <option value="conto">Conto</option>
+              <option value="contanti">Contanti</option>
+            </select>
+          </label>
+          <label className={`${row} relative`}>
             <span className="flex-1 text-[15px]">Data</span>
             <span className="text-[15px] text-[var(--dim)]">{dateLabel(date)}</span>
             <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
@@ -191,7 +212,7 @@ export function TxForm({
               className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
             />
           </label>
-          {!editing && (
+          {!editing && account === "conto" && (
             <label className={`${row} cursor-pointer`}>
               <span className="flex-1 text-[15px]">Ripeti ogni mese</span>
               <input type="checkbox" role="switch" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} className="switch" />
@@ -199,7 +220,7 @@ export function TxForm({
           )}
         </div>
         {!editing && recurring && (
-          <p className="mt-1.5 px-1 text-xs text-[var(--dim)]">Si ripete ogni mese lo stesso giorno, a partire da questa data.</p>
+          <p className="mt-1.5 px-1 text-xs text-[var(--dim)]">Si ripete ogni mese lo stesso giorno, a partire da questa data. Lo trovi in Conto, tra gli abbonamenti e le spese ricorrenti.</p>
         )}
 
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}

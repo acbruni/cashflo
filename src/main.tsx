@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { consumeSetupLink, saveConfig } from "./github";
 import "./styles.css";
+import { applyPlatform } from "./platform";
+
+applyPlatform();
 
 const fromLink = consumeSetupLink();
 if (fromLink) saveConfig(fromLink);
