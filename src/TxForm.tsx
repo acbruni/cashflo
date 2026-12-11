@@ -19,18 +19,20 @@ export type TxDraft = {
 
 export function TxForm({
   editing,
+  initialKind = "spesa",
   usedCategories,
   onSave,
   onClose,
 }: {
   editing: Tx | null;
+  initialKind?: Kind;
   usedCategories: Record<Kind, string[]>;
   onSave: (draft: TxDraft) => void;
   onClose: () => void;
 }) {
-  const [kind, setKind] = useState<Kind>(editing?.kind ?? "spesa");
+  const [kind, setKind] = useState<Kind>(editing?.kind ?? initialKind);
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
-  const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORIES.spesa[0]!);
+  const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORIES[editing?.kind ?? initialKind][0]!);
   const [newCat, setNewCat] = useState("");
   const [addingCat, setAddingCat] = useState(false);
   const [date, setDate] = useState(editing?.date ?? todayLocal());
@@ -80,7 +82,7 @@ export function TxForm({
           value={kind}
           onChange={changeKind}
           options={[
-            { value: "spesa", label: "Spesa", activeBg: "var(--expense)", activeFg: "#fff" },
+            { value: "spesa", label: "Spesa", activeBg: "var(--expense)", activeFg: "var(--on-expense)" },
             { value: "entrata", label: "Entrata", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
           ]}
         />
@@ -98,8 +100,8 @@ export function TxForm({
             placeholder="0,00"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="font-display w-full min-w-0 max-w-[12ch] bg-transparent text-center text-5xl font-semibold outline-none placeholder:text-[var(--border)]"
-            style={{ color: accent }}
+            className="font-display min-w-0 max-w-full bg-transparent text-left text-5xl font-semibold outline-none placeholder:text-[var(--border)]"
+            style={{ color: accent, width: `${Math.max(4, amount.length) + 0.6}ch` }}
           />
         </div>
 
@@ -115,7 +117,7 @@ export function TxForm({
                   aria-pressed={active}
                   onClick={() => { setCategory(c); setAddingCat(false); }}
                   className="chip"
-                  style={active ? { background: accent, color: kind === "entrata" ? "var(--on-accent)" : "#fff", borderColor: "transparent" } : undefined}
+                  style={active ? { background: accent, color: kind === "entrata" ? "var(--on-accent)" : "var(--on-expense)", borderColor: "transparent" } : undefined}
                 >
                   {c}
                 </button>
@@ -181,7 +183,7 @@ export function TxForm({
         <button
           type="submit"
           className="mt-5 w-full rounded-2xl px-4 py-3.5 text-base font-semibold shadow-sm"
-          style={{ background: accent, color: kind === "entrata" ? "var(--on-accent)" : "#fff" }}
+          style={{ background: accent, color: kind === "entrata" ? "var(--on-accent)" : "var(--on-expense)" }}
         >
           {editing ? "Salva le modifiche" : kind === "entrata" ? "Aggiungi entrata" : "Aggiungi spesa"}
         </button>

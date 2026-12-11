@@ -129,6 +129,7 @@ export function App() {
   const [expandedYears, setExpandedYears] = useState<ReadonlySet<string>>(() => new Set());
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Tx | null>(null);
+  const [newKind, setNewKind] = useState<Kind>("spesa");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [filter, setFilter] = useState<"tutte" | Kind>("tutte");
@@ -184,13 +185,14 @@ export function App() {
     return { entrata: sort(e), spesa: sort(s) };
   }, [rows]);
 
-  const openAdd = useCallback(() => { setEditing(null); setFormOpen(true); }, []);
+  const openAdd = useCallback((k: Kind = "spesa") => { setEditing(null); setNewKind(k); setFormOpen(true); }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [role=dialog]")) return;
-      if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd(); }
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); openAdd("spesa"); }
+      else if (e.key === "e" || e.key === "E") { e.preventDefault(); openAdd("entrata"); }
       else if (e.key === "/") { e.preventDefault(); setSearchOpen(true); }
       else if (e.key === "h" || e.key === "H") setHidden((v) => !v);
     };
@@ -438,7 +440,7 @@ export function App() {
       </div>
       {rows.length === 0 && (
         <p className="mt-3 px-1 text-sm text-[var(--dim)]">
-          Non hai ancora registrato nessuna voce. Tocca «Nuova voce» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
+          Non hai ancora registrato nessuna voce. Tocca «Uscita» o «Entrata» qui sotto per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
         </p>
       )}
     </section>
@@ -449,7 +451,7 @@ export function App() {
       <header className="topbar sticky top-0 z-30">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img src="./icon-192.png" alt="" className="h-8 w-8 shrink-0 rounded-[9px]" />
+            <img src="./logo.png" alt="" className="h-9 w-9 shrink-0 rounded-[10px] shadow-sm" />
             <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
           </div>
           <SyncBadge status={status} onClick={() => (config ? syncNow() : setSettingsOpen(true))} />
@@ -459,7 +461,7 @@ export function App() {
           <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
             <Settings size={17} aria-hidden />
           </button>
-          <button type="button" onClick={openAdd} title="Nuova voce ( N )" className="btn-primary hidden !h-9 !py-0 lg:flex">
+          <button type="button" onClick={() => openAdd("spesa")} title="Nuova voce ( N )" className="btn-primary hidden !h-9 !py-0 lg:flex">
             <Plus size={17} aria-hidden /> Nuova voce
           </button>
         </div>
@@ -484,9 +486,14 @@ export function App() {
       </main>
 
       <div className="bottombar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={openAdd} className="btn-primary h-13 flex-1 !rounded-full text-base shadow-lg">
-            <Plus size={21} aria-hidden /> Nuova voce
+        <div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-2.5 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-out">
+            <span className="fab-icon"><ArrowDownLeft size={19} aria-hidden /></span>
+            Uscita
+          </button>
+          <button type="button" onClick={() => openAdd("entrata")} className="fab fab-in">
+            <span className="fab-icon"><ArrowUpRight size={19} aria-hidden /></span>
+            Entrata
           </button>
         </div>
       </div>
@@ -561,6 +568,7 @@ export function App() {
       {formOpen && (
         <TxForm
           editing={editing}
+          initialKind={newKind}
           usedCategories={usedCategories}
           onSave={saveDraft}
           onClose={() => { setFormOpen(false); setEditing(null); }}

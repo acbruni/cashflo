@@ -31,10 +31,11 @@
   --accent: #138a5c;
   --accent-soft: rgb(19 138 92 / 0.12);
   --on-accent: #ffffff;
+  --on-expense: #ffffff;
   --expense: #d0453a;
   --expense-soft: rgb(208 69 58 / 0.11);
   --glass: rgb(255 255 255 / 0.58);
-  --glass-strong: rgb(255 255 255 / 0.74);
+  --glass-strong: rgb(246 249 247 / 0.9);
   --glass-edge: rgb(255 255 255 / 0.7);
   --glass-highlight: rgb(255 255 255 / 0.9);
   --shadow: 0 1px 1px rgb(20 32 26 / 0.04), 0 8px 24px rgb(20 32 26 / 0.07);
@@ -54,10 +55,11 @@
     --accent: #4cd39a;
     --accent-soft: rgb(76 211 154 / 0.14);
     --on-accent: #062014;
+    --on-expense: #2a0d07;
     --expense: #ff8a75;
     --expense-soft: rgb(255 138 117 / 0.13);
     --glass: rgb(32 40 36 / 0.55);
-    --glass-strong: rgb(32 40 36 / 0.72);
+    --glass-strong: rgb(20 26 23 / 0.88);
     --glass-edge: rgb(255 255 255 / 0.09);
     --glass-highlight: rgb(255 255 255 / 0.12);
     --shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.35);
@@ -114,7 +116,7 @@ body::before {
 }
 
 .topbar {
-  background: color-mix(in srgb, var(--glass) 70%, transparent);
+  background: var(--glass-strong);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
   border-bottom: 1px solid var(--glass-edge);
@@ -128,14 +130,42 @@ body::before {
   background: none;
   pointer-events: none;
 }
-.bottombar .btn-primary {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 55%),
-    color-mix(in srgb, var(--accent) 95%, transparent);
+.fab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--on-expense);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid rgb(255 255 255 / 0.35);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 10px 28px color-mix(in srgb, var(--accent) 40%, transparent);
+  transition: transform 0.12s ease;
+}
+.fab:active { transform: scale(0.97); }
+.fab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+}
+.fab-out {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent 55%), color-mix(in srgb, var(--expense) 95%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 10px 26px color-mix(in srgb, var(--expense) 35%, transparent);
+}
+.fab-in {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent 55%), color-mix(in srgb, var(--accent) 95%, transparent);
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 10px 26px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .fab-icon { background: rgb(0 0 0 / 0.12); }
 }
 .bottombar > * { pointer-events: auto; }
 
