@@ -4,8 +4,8 @@ import { todayLocal, type Kind, type Tx } from "./ledger";
 import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./ui";
 
 export const DEFAULT_CATEGORIES: Record<Kind, string[]> = {
-  entrata: ["Stipendio", "Extra", "Rimborsi", "Altro"],
-  spesa: ["Spesa", "Casa", "Trasporti", "Salute", "Svago", "Abbigliamento", "Altro"],
+  entrata: ["Stipendio", "Rimborsi"],
+  spesa: ["Spesa", "Casa", "Trasporti", "Salute", "Svago", "Abbigliamento"],
 };
 
 const NEW_CATEGORY = "__nuova__";

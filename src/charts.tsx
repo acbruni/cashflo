@@ -137,8 +137,8 @@ export function ChartCard({ rows, initialCents, hidden, monthKey }: { rows: Tx[]
           )}
         </ResponsiveContainer>
       </div>
-      {view === "mesi" && (
-        <div className="mt-2 flex justify-center gap-4 text-xs text-[var(--dim)]">
+      {(
+        <div className={`mt-2 flex justify-center gap-4 text-xs text-[var(--dim)] ${view === "mesi" ? "" : "invisible"}`} aria-hidden={view !== "mesi"}>
           <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" /> Entrate</span>
           <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[var(--expense)]" /> Uscite</span>
         </div>

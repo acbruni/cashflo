@@ -452,7 +452,10 @@ export function App() {
       <header className="header-fade sticky top-0 z-30 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-6">
         <div className="topbar mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img src="./logo.png" alt="" className="h-9 w-9 shrink-0 rounded-[10px] shadow-sm" />
+            <picture className="shrink-0">
+              <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="./logo.png" alt="" className="h-9 w-9 rounded-[10px] shadow-sm" />
+            </picture>
             <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
           </div>
           <SyncBadge status={status} onClick={() => (config ? syncNow() : setSettingsOpen(true))} />
