@@ -833,7 +833,6 @@ function SyncSection({
   syncNow: () => void;
 }) {
   const [owner, setOwner] = useState(config?.owner ?? DEFAULT_OWNER);
-  const [repo, setRepo] = useState(config?.repo ?? DEFAULT_REPO);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -851,8 +850,8 @@ function SyncSection({
 
   const connect = async (e: FormEvent) => {
     e.preventDefault();
-    const cfg: SyncConfig = { owner: owner.trim(), repo: repo.trim(), token: token.trim(), branch: DEFAULT_BRANCH, path: DEFAULT_PATH };
-    if (!cfg.owner || !cfg.repo || !cfg.token) return setMsg("Compila tutti e tre i campi.");
+    const cfg: SyncConfig = { owner: owner.trim(), repo: DEFAULT_REPO, token: token.trim(), branch: DEFAULT_BRANCH, path: DEFAULT_PATH };
+    if (!cfg.owner || !cfg.token) return setMsg("Compila nome utente e token.");
     if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(cfg.token))
       return setMsg("Quello incollato non è un token: deve iniziare con «github_pat_». Copialo di nuovo con l'icona di copia accanto al token su GitHub.");
     setBusy(true);
@@ -931,13 +930,13 @@ function SyncSection({
         </li>
         <li>
           Apri{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "wallet-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             New repository
           </a>{" "}
           per creare la repository privata dei dati.
         </li>
         <li>
-          Controlla <i>Repository name</i>: <b>{repo || "wallet-dati"}</b>. Scegli <i>Private</i>, attiva <i>Add a README file</i> e premi <i>Create repository</i>.
+          Controlla <i>Repository name</i>: <b>{DEFAULT_REPO}</b>. Scegli <i>Private</i>, attiva <i>Add a README file</i> e premi <i>Create repository</i>.
         </li>
         <li>
           Resta su GitHub: tocca la tua foto profilo, poi <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
@@ -949,7 +948,7 @@ function SyncSection({
           In <i>Token name</i> scrivi <b>Wallet</b>. In <i>Expiration</i> scegli <b>365 days</b>. In <i>Resource owner</i> lascia il tuo nome utente.
         </li>
         <li>
-          In <i>Repository access</i> scegli <i>Only select repositories</i>, poi in <i>Select repositories</i> seleziona solo <b>{repo || "wallet-dati"}</b>.
+          In <i>Repository access</i> scegli <i>Only select repositories</i>, poi in <i>Select repositories</i> seleziona solo <b>{DEFAULT_REPO}</b>.
         </li>
         <li>
           In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Non serve nessun altro permesso.
@@ -958,15 +957,14 @@ function SyncSection({
           Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
         </li>
         <li>
-          Solo ora torna in Wallet: scrivi qui sotto il tuo nome utente GitHub e il nome della repository, incolla il token e premi <b>Collega</b>.
+          Solo ora torna in Wallet: scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>. La repository deve chiamarsi <b>{DEFAULT_REPO}</b>.
         </li>
       </ol>
       <p className="mt-3 text-sm text-[var(--dim)]">
         Il token scade dopo un anno: quando succede, crea un nuovo token dai passaggi 4–9 e incollalo qui.
       </p>
       <form onSubmit={connect} className="mt-4 grid gap-2 sm:grid-cols-2">
-        <input className="field" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
-        <input className="field" placeholder="Nome della repo" autoCapitalize="none" autoCorrect="off" value={repo} onChange={(e) => setRepo(e.target.value)} aria-label="Nome della repo" />
+        <input className="field sm:col-span-2" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
         <input className="field sm:col-span-2" type="password" placeholder="Token (github_pat_…)" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token GitHub" />
         <button type="submit" disabled={busy} className="btn-primary sm:col-span-2">{busy ? "Verifico…" : "Collega"}</button>
       </form>
