@@ -445,7 +445,7 @@ export function App() {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-[100dvh] text-[var(--text)]">
       <header className="topbar sticky top-0 z-30">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
