@@ -9,10 +9,9 @@ import { SettingsSheet } from "./Settings";
 import { DEFAULT_CATEGORIES, TxForm, type TxDraft } from "./TxForm";
 import { fmtSigned, Sheet } from "./ui";
 import { useLedger, type SyncStatus } from "./useLedger";
-import { AccountView, BudgetView, CashView, Fab, Overview, TABS, type Tab, type ViewProps } from "./Views";
+import { AccountView, BudgetView, CashView, Fab, TABS, type Tab, type ViewProps } from "./Views";
 
 const PAGE: Record<Tab, { title: string; subtitle: string }> = {
-  panoramica: { title: "Panoramica", subtitle: "Conto e contanti insieme, mese per mese" },
   conto: { title: "Conto", subtitle: "Movimenti digitali, abbonamenti e previsioni" },
   contanti: { title: "Contanti", subtitle: "Il denaro liquido, separato dal conto" },
   budget: { title: "Budget", subtitle: "Quanto vuoi spendere, e se ci stai dentro" },
@@ -20,7 +19,7 @@ const PAGE: Record<Tab, { title: string; subtitle: string }> = {
 
 const readTab = (): Tab => {
   const h = location.hash.replace(/^#\/?/, "");
-  return TABS.find((t) => t.id === h)?.id ?? "panoramica";
+  return TABS.find((t) => t.id === h)?.id ?? "conto";
 };
 
 function syncInfo(status: SyncStatus) {
@@ -64,7 +63,7 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    document.title = tab === "panoramica" ? "Cashflo" : `${PAGE[tab].title} · Cashflo`;
+    document.title = tab === "conto" ? "Cashflo" : `${PAGE[tab].title} · Cashflo`;
   }, [tab]);
 
   const go = useCallback((t: Tab) => {
@@ -106,7 +105,7 @@ export function App() {
       else if (k === "e") { e.preventDefault(); openAdd("entrata"); }
       else if (k === "/") { e.preventDefault(); setSearchOpen(true); }
       else if (k === "h") setHidden((v) => !v);
-      else if (["1", "2", "3", "4"].includes(k)) go(TABS[Number(k) - 1]!.id);
+      else if (["1", "2", "3"].includes(k)) go(TABS[Number(k) - 1]!.id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -257,7 +256,7 @@ export function App() {
     <div className="app min-h-[100lvh] text-[var(--text)]">
       <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
       <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
-        <a href="#/panoramica" onClick={(e) => { e.preventDefault(); go("panoramica"); }} className="brand flex min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-2">
+        <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} className="brand flex min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-2">
           <picture className="shrink-0">
             <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
             <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
@@ -322,13 +321,12 @@ export function App() {
         )}
 
         <div key={tab} className="view">
-          {tab === "panoramica" && <Overview {...viewProps} />}
-          {tab === "conto" && <AccountView {...viewProps} />}
+                    {tab === "conto" && <AccountView {...viewProps} />}
           {tab === "contanti" && <CashView {...viewProps} />}
           {tab === "budget" && <BudgetView {...viewProps} />}
         </div>
         <p className="mt-8 hidden px-1 text-xs text-[var(--dim)] lg:block">
-          Scorciatoie: <kbd>1</kbd>–<kbd>4</kbd> sezioni · <kbd>N</kbd> nuovo movimento · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra o nascondi gli importi
+          Scorciatoie: <kbd>1</kbd>–<kbd>3</kbd> sezioni · <kbd>N</kbd> nuovo movimento · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra o nascondi gli importi
         </p>
       </main>
 

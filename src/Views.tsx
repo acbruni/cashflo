@@ -11,8 +11,6 @@ import {
   Eye,
   EyeOff,
   Landmark,
-  LayoutGrid,
-  PiggyBank,
   Plus,
   Repeat,
   Target,
@@ -37,7 +35,7 @@ import { HistorySection, type RowActions } from "./History";
 import { accountOf, ALL_EXPENSES, currentMonthKey, shiftMonthKey, todayLocal, type Account, type Budget, type Ledger, type MoneyKind, type Rule } from "./ledger";
 import { fmt, fmtSigned, monthLabel, monthName } from "./ui";
 
-export type Tab = "panoramica" | "conto" | "contanti" | "budget";
+export type Tab = "conto" | "contanti" | "budget";
 
 export type ViewProps = {
   ledger: Ledger;
@@ -149,124 +147,12 @@ export function Fab({ label, onClick, tone = "accent" }: { label: string; onClic
   );
 }
 
-function BudgetBar({ s, hidden }: { s: BudgetStatus; hidden: boolean }) {
-  const color = s.state === "sforato" ? "var(--expense)" : s.state === "attenzione" ? "var(--warn)" : "var(--accent)";
-  const pct = Math.min(100, Math.round(s.ratio * 100));
-  return (
-    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
-      <div className="h-full rounded-full transition-[width]" style={{ width: `${Math.max(pct, s.spent > 0 ? 3 : 0)}%`, background: hidden ? "var(--dim)" : color, opacity: hidden ? 0.35 : 1 }} />
-    </div>
-  );
-}
-
-function budgetNote(s: BudgetStatus, hidden: boolean) {
-  if (s.state === "sforato") return { text: `Sforato di ${fmt(s.spent - s.limit, hidden)}`, color: "var(--expense)" };
-  if (s.state === "attenzione") return { text: `Restano ${fmt(s.limit - s.spent, hidden)}`, color: "var(--warn)" };
-  return { text: `Restano ${fmt(s.limit - s.spent, hidden)}`, color: "var(--dim)" };
-}
-
 function PageLayout({ side, main }: { side: ReactNode; main: ReactNode }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-8">
       <div className="min-w-0 space-y-4">{side}</div>
       <div className="min-w-0 space-y-4">{main}</div>
     </div>
-  );
-}
-
-export function Overview(p: ViewProps) {
-  const { ledger, hidden, monthKey } = p;
-  const today = todayLocal();
-  const total = balanceAt(ledger, "tutto", today);
-  const conto = balanceAt(ledger, "conto", today);
-  const cash = balanceAt(ledger, "contanti", today);
-  const cur = useMemo(() => monthsFor(liveTx(ledger), "tutto", monthKey).current, [ledger, monthKey]);
-  const saved = cur.inc - cur.exp;
-  const rate = cur.inc > 0 ? Math.round((saved / cur.inc) * 100) : null;
-  const budgets = useMemo(() => budgetStatus(ledger).filter((b) => b.phase === "attivo"), [ledger, monthKey]);
-  const month = monthName(monthKey).toLowerCase();
-
-  return (
-    <PageLayout
-      side={
-        <>
-          <Hero label="Saldo totale" cents={total} hidden={hidden} setHidden={p.setHidden}>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => p.go("conto")} className="tile rounded-2xl bg-[var(--surface-alt)] px-3 py-2.5 text-left">
-                <span className="flex items-center gap-1 text-xs font-medium text-[var(--dim)]"><Landmark size={14} aria-hidden /> Conto</span>
-                <span className="font-display mt-0.5 block truncate text-xl font-semibold tabular-nums">{fmt(conto, hidden)}</span>
-              </button>
-              <button type="button" onClick={() => p.go("contanti")} className="tile rounded-2xl bg-[var(--surface-alt)] px-3 py-2.5 text-left">
-                <span className="flex items-center gap-1 text-xs font-medium text-[var(--dim)]"><Banknote size={14} aria-hidden /> Contanti</span>
-                <span className="font-display mt-0.5 block truncate text-xl font-semibold tabular-nums">{fmt(cash, hidden)}</span>
-              </button>
-            </div>
-          </Hero>
-
-          <section aria-label="Questo mese" className="card p-4">
-            <CardTitle icon={<PiggyBank size={17} aria-hidden />} title={`${monthName(monthKey)} in breve`} />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Stat label="Entrate" cents={cur.inc} hidden={hidden} tone="in" icon={<ArrowUpRight size={14} aria-hidden />} />
-              <Stat label="Uscite" cents={cur.exp} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-3 px-1">
-              <span className="text-sm text-[var(--dim)]">{saved >= 0 ? "Risparmiati" : "Speso più di quanto entrato"}</span>
-              <span className="font-display text-xl font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : saved < 0 ? "var(--expense)" : "var(--accent)" }}>
-                {fmtSigned(saved, hidden)}
-              </span>
-            </div>
-            {rate !== null && saved > 0 && (
-              <>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
-                  <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.min(100, rate)}%`, opacity: hidden ? 0.35 : 1 }} />
-                </div>
-                <p className="mt-1.5 px-1 text-xs text-[var(--dim)]">Hai messo da parte il {hidden ? "••" : `${rate}%`} di quello che è entrato a {month}.</p>
-              </>
-            )}
-          </section>
-
-          <section aria-label="Budget" className="card p-4">
-            <CardTitle
-              icon={<Target size={17} aria-hidden />}
-              title="Budget"
-              action={budgets.length > 0 ? <button type="button" onClick={() => p.go("budget")} className="text-sm font-medium text-[var(--accent)]">Vedi tutti</button> : undefined}
-            />
-            {budgets.length === 0 ? (
-              <button type="button" onClick={() => p.onBudget(null)} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-[var(--border)] px-3 py-3 text-left text-sm">
-                <Plus size={16} aria-hidden className="shrink-0 text-[var(--accent)]" />
-                <span>Metti da parte una cifra, per esempio 50 € per i regali, e guarda se ci resti dentro.</span>
-              </button>
-            ) : (
-              <ul className="mt-3 space-y-3">
-                {budgets.slice(0, 4).map((s) => {
-                  const n = budgetNote(s, hidden);
-                  return (
-                    <li key={s.budget.id}>
-                      <button type="button" className="block w-full text-left" onClick={() => p.go("budget")}>
-                        <span className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="min-w-0 truncate font-medium">{s.label}</span>
-                          <span className="shrink-0 tabular-nums" style={{ color: n.color }}>{n.text}</span>
-                        </span>
-                        <BudgetBar s={s} hidden={hidden} />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </>
-      }
-      main={
-        <>
-          <ChartCard ledger={ledger} scope="tutto" hidden={hidden} monthKey={monthKey} forecast />
-          <div className="pt-2">
-            <AddCard title="Aggiungi movimento" subtitle="Entrata o uscita, dal conto o in contanti" onClick={() => p.onAdd("spesa", "conto")} />
-            <HistorySection ledger={ledger} scope="tutto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="Non hai ancora registrato nessun movimento. Tocca «Aggiungi movimento» per iniziare, oppure importa un CSV o un backup dalle Impostazioni." />
-          </div>
-        </>
-      }
-    />
   );
 }
 
@@ -609,7 +495,6 @@ export function BudgetView(p: ViewProps) {
 }
 
 export const TABS: { id: Tab; label: string; icon: (s: number) => ReactNode }[] = [
-  { id: "panoramica", label: "Panoramica", icon: (s) => <LayoutGrid size={s} aria-hidden /> },
   { id: "conto", label: "Conto", icon: (s) => <Landmark size={s} aria-hidden /> },
   { id: "contanti", label: "Contanti", icon: (s) => <Banknote size={s} aria-hidden /> },
   { id: "budget", label: "Budget", icon: (s) => <Target size={s} aria-hidden /> },
