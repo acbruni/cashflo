@@ -449,8 +449,9 @@ export function App() {
 
   return (
     <div className="min-h-[100lvh] text-[var(--text)]">
-      <header className="header-fade sticky top-0 z-30 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-6">
-        <div className="topbar mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5">
+      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
+      <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
+        <div className="contents">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <picture className="shrink-0">
               <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />

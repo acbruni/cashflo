@@ -107,10 +107,10 @@ export function TxForm({
     </div>
   );
 
-  const row = "flex min-h-[46px] items-center gap-3 px-4";
+  const row = "flex min-h-[46px] items-center gap-3 px-4 [&>span]:text-[15px]";
 
   return (
-    <Sheet title={editing ? "Modifica movimento" : "Nuovo movimento"} onClose={onClose} header={header}>
+    <Sheet title={editing ? "Modifica movimento" : "Nuovo movimento"} onClose={onClose} header={header} center>
       <form onSubmit={submit} className="pt-2">
         <Segmented
           label="Tipo di movimento"
@@ -149,7 +149,7 @@ export function TxForm({
               aria-label="Categoria"
               value={category}
               onChange={(e) => { setCategory(e.target.value); setError(""); }}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
             >
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               <option value={NEW_CATEGORY}>Nuova categoria…</option>
@@ -164,7 +164,7 @@ export function TxForm({
                 maxLength={40}
                 value={newCat}
                 onChange={(e) => setNewCat(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+                className="min-w-0 flex-1 bg-transparent text-base outline-none"
               />
             </div>
           )}
@@ -177,7 +177,7 @@ export function TxForm({
               aria-label="Data"
               value={date}
               onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
             />
           </label>
           <label className={row}>
@@ -188,7 +188,7 @@ export function TxForm({
               placeholder="Facoltativa"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-right text-[15px] outline-none placeholder:text-[var(--dim)]"
+              className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
             />
           </label>
           {!editing && (

@@ -9,21 +9,16 @@ const eur0 = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR"
 const eurCompact = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 1, notation: "compact" });
 const makeAxisFmt = (maxAbs: number) => (v: number) => (maxAbs >= 10000 ? eurCompact.format(v) : eur0.format(v));
 
-type SaldoRange = "1M" | "3M" | "6M" | "1A" | "Tutto";
-type MesiRange = "6M" | "1A" | "Tutto";
+type SaldoRange = "1M" | "3M" | "6M" | "1A";
+type MesiRange = "6M" | "1A";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parse = (s: string) => new Date(`${s}T00:00:00`);
 
-function rangeStart(range: SaldoRange | MesiRange, firstDate: string | null): Date {
+function rangeStart(range: SaldoRange | MesiRange): Date {
   const now = parse(todayLocal());
   const months = { "1M": 1, "3M": 3, "6M": 6, "1A": 12 } as Record<string, number>;
-  if (range === "Tutto") {
-    if (!firstDate) return new Date(now.getTime() - 30 * DAY);
-    const f = parse(firstDate);
-    return new Date(f.getTime() - DAY);
-  }
   const d = new Date(now);
   d.setMonth(d.getMonth() - months[range]!);
   return d;
@@ -34,7 +29,7 @@ type DayPoint = { t: number; d: string; saldo: number };
 function buildDaily(rows: Tx[], initialCents: number, range: SaldoRange) {
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
   const first = sorted[0]?.date ?? null;
-  const start = rangeStart(range, first);
+  const start = rangeStart(range);
   const today = parse(todayLocal());
   const lastTx = sorted[sorted.length - 1]?.date;
   const end = lastTx && parse(lastTx) > today ? parse(lastTx) : today;
@@ -73,11 +68,7 @@ function buildDaily(rows: Tx[], initialCents: number, range: SaldoRange) {
 function buildMonths(rows: Tx[], range: MesiRange) {
   const now = new Date();
   const first = rows.reduce<string | null>((m, t) => (m === null || t.date < m ? t.date : m), null);
-  let count = range === "6M" ? 6 : 12;
-  if (range === "Tutto" && first) {
-    const f = parse(first);
-    count = Math.max(1, (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1);
-  }
+  const count = range === "6M" ? 6 : 12;
   const keys: string[] = [];
   for (let i = count - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -99,7 +90,7 @@ function buildMonths(rows: Tx[], range: MesiRange) {
   }));
 }
 
-const rangeLabel: Record<string, string> = { "1M": "nell'ultimo mese", "3M": "negli ultimi 3 mesi", "6M": "negli ultimi 6 mesi", "1A": "nell'ultimo anno", Tutto: "dall'inizio" };
+const rangeLabel: Record<string, string> = { "1M": "nell'ultimo mese", "3M": "negli ultimi 3 mesi", "6M": "negli ultimi 6 mesi", "1A": "nell'ultimo anno" };
 
 function Chips<T extends string>({ options, value, onChange }: { options: T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -122,8 +113,8 @@ function Chips<T extends string>({ options, value, onChange }: { options: T[]; v
 
 export function ChartCard({ rows, initialCents, hidden, monthKey }: { rows: Tx[]; initialCents: number; hidden: boolean; monthKey: string }) {
   const [view, setView] = useState<"saldo" | "mesi">("saldo");
-  const [saldoRange, setSaldoRange] = useState<SaldoRange>("6M");
-  const [mesiRange, setMesiRange] = useState<MesiRange>("1A");
+  const [saldoRange, setSaldoRange] = useState<SaldoRange>("1M");
+  const [mesiRange, setMesiRange] = useState<MesiRange>("6M");
   const [hoverSaldo, setHoverSaldo] = useState<number | null>(null);
   const [hoverMese, setHoverMese] = useState<number | null>(null);
 
@@ -268,9 +259,9 @@ export function ChartCard({ rows, initialCents, hidden, monthKey }: { rows: Tx[]
 
       <div className="mt-3">
         {view === "saldo" ? (
-          <Chips options={["1M", "3M", "6M", "1A", "Tutto"] as SaldoRange[]} value={saldoRange} onChange={(v) => { setSaldoRange(v); setHoverSaldo(null); }} />
+          <Chips options={["1M", "3M", "6M", "1A"] as SaldoRange[]} value={saldoRange} onChange={(v) => { setSaldoRange(v); setHoverSaldo(null); }} />
         ) : (
-          <Chips options={["6M", "1A", "Tutto"] as MesiRange[]} value={mesiRange} onChange={(v) => { setMesiRange(v); setHoverMese(null); }} />
+          <Chips options={["6M", "1A"] as MesiRange[]} value={mesiRange} onChange={(v) => { setMesiRange(v); setHoverMese(null); }} />
         )}
       </div>
     </section>
