@@ -285,7 +285,7 @@ export function SettingsView({
             <p className="flex items-baseline justify-center gap-2">
               <span className="font-semibold">Wallet</span>
               <span aria-hidden>·</span>
-              <span className="text-[11px] font-semibold tracking-[0.12em]">Open Source</span>
+              <span className="font-semibold">Open Source</span>
             </p>
             <p className="mt-1">
               <a href="https://github.com/acbruni" target="_blank" rel="noreferrer" className="text-[11px] lowercase">acbruni</a>
