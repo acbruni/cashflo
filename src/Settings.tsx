@@ -7,17 +7,23 @@ import {
   ChevronRight,
   CircleHelp,
   Cloud,
+  CloudOff,
   Code,
   Copy,
   Download,
+  EyeOff,
   ExternalLink,
   FileJson,
+  Globe,
+  KeyRound,
   Landmark,
   LogOut,
   QrCode,
   RefreshCw,
   Search,
   ShieldCheck,
+  Smartphone,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -78,14 +84,14 @@ export function buildCsv(l: Ledger): ExportFile {
 }
 
 function Section({ children }: { title?: string; icon?: ReactNode; children: ReactNode }) {
-  return <div className="rounded-2xl bg-[var(--bg)] p-4">{children}</div>;
+  return <div className="card p-5">{children}</div>;
 }
 
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="mt-5 first:mt-1">
-      {title && <h3 className="mb-1.5 px-4 text-[13px] font-medium uppercase tracking-wide text-[var(--dim)]">{title}</h3>}
-      <div className="settings-group divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--bg)]">{children}</div>
+    <section className="mt-7 first:mt-0">
+      {title && <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">{title}</h3>}
+      <div className="card settings-group overflow-hidden !rounded-[20px]">{children}</div>
     </section>
   );
 }
@@ -97,7 +103,6 @@ function Row({
   onClick,
   href,
   chevron = true,
-  tone,
 }: {
   icon: ReactNode;
   label: string;
@@ -105,19 +110,20 @@ function Row({
   onClick?: () => void;
   href?: string;
   chevron?: boolean;
-  tone?: string;
 }) {
   const inner = (
     <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent)]" aria-hidden>
+      <span className="settings-icon flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[16px]" style={tone ? { color: tone } : undefined}>{label}</span>
-      {value != null && <span className="max-w-[55%] shrink-0 truncate text-[15px] text-[var(--dim)]">{value}</span>}
-      {href ? <ExternalLink size={16} aria-hidden className="shrink-0 text-[var(--dim)]" /> : chevron && <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)]" />}
+      <span className="settings-label flex min-h-[54px] min-w-0 flex-1 items-center gap-3 pr-4">
+        <span className="min-w-0 flex-1 truncate text-[16px]">{label}</span>
+        {value != null && <span className="max-w-[50%] shrink-0 truncate text-[15px] text-[var(--dim)]">{value}</span>}
+        {href ? <ExternalLink size={16} aria-hidden className="shrink-0 text-[var(--dim)]" /> : chevron && <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)] opacity-70" />}
+      </span>
     </>
   );
-  const cls = "row-btn flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left";
+  const cls = "settings-row row-btn flex w-full items-center gap-3.5 pl-4 text-left";
   return href ? (
     <a href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
   ) : (
@@ -186,20 +192,43 @@ export function SettingsView({
     : status.state === "error" ? <span className="text-[var(--expense)]">Errore</span>
     : "";
 
+  const syncLine =
+    !config ? "Solo su questo dispositivo"
+    : status.state === "synced" ? `Sincronizzato alle ${new Date(status.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
+    : status.state === "syncing" ? "Sincronizzazione in corso…"
+    : status.state === "offline" ? "Offline"
+    : status.state === "error" ? "Errore di sincronizzazione"
+    : "";
+
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-xl">
       {page === null && (
-        <div className="pb-2">
-          <Group>
-            <Row icon={<Search size={17} />} label="Cerca movimenti" onClick={() => setPage("cerca")} />
-          </Group>
+        <div className="pb-4">
+          <button type="button" onClick={() => setPage("cerca")} className="card search-pill flex h-11 w-full items-center gap-2.5 !rounded-full px-4 text-left text-[16px] text-[var(--dim)]">
+            <Search size={18} aria-hidden /> Cerca movimenti
+          </button>
+
+          <button type="button" onClick={() => setPage("github")} className="card row-btn mt-5 flex w-full items-center gap-4 !rounded-[20px] p-4 text-left">
+            <picture className="shrink-0">
+              <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
+              <img src="./logo.png" alt="" className="h-14 w-14 rounded-full shadow-sm" />
+            </picture>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[20px] font-bold tracking-tight">Wallet</span>
+              <span className="mt-0.5 flex items-center gap-1.5 truncate text-[14px]" style={{ color: status.state === "error" ? "var(--expense)" : config ? "var(--accent)" : "var(--dim)" }}>
+                {config ? <Cloud size={15} aria-hidden /> : <CloudOff size={15} aria-hidden />} {syncLine}
+              </span>
+            </span>
+            <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)] opacity-70" />
+          </button>
+
           <Group title="Sincronizzazione">
             <Row icon={<Cloud size={17} />} label="Account GitHub" value={config ? config.repo : "Non collegato"} onClick={() => setPage("github")} />
             {config && <Row icon={<RefreshCw size={17} />} label="Sincronizza ora" value={syncValue} onClick={syncNow} chevron={false} />}
           </Group>
-          <Group title="Saldi">
-            <Row icon={<Landmark size={17} />} label="Saldo iniziale conto" value={fmt(ledger.initialBalanceCents, hidden)} onClick={() => setPage("conto")} />
-            <Row icon={<Banknote size={17} />} label="Contanti iniziali" value={fmt(ledger.initialCashCents, hidden)} onClick={() => setPage("contanti")} />
+          <Group title="Saldi iniziali">
+            <Row icon={<Landmark size={17} />} label="Conto" value={fmt(ledger.initialBalanceCents, hidden)} onClick={() => setPage("conto")} />
+            <Row icon={<Banknote size={17} />} label="Contanti" value={fmt(ledger.initialCashCents, hidden)} onClick={() => setPage("contanti")} />
           </Group>
           <Group title="Dati">
             <Row icon={<Download size={17} />} label="Esporta CSV" chevron={false} onClick={() => void shareOrDownload(buildCsv(ledger))} />
@@ -209,7 +238,7 @@ export function SettingsView({
               chevron={false}
               onClick={() => void shareOrDownload({ filename: `wallet-backup-${new Date().toISOString().slice(0, 10)}.json`, content: serializeLedger(ledger), mime: "application/json" })}
             />
-            <Row icon={<Upload size={17} />} label="Importa CSV o backup" chevron={false} onClick={() => fileRef.current?.click()} />
+            <Row icon={<Upload size={17} />} label="Importa" value="CSV o backup" chevron={false} onClick={() => fileRef.current?.click()} />
           </Group>
           {msg && <p role="status" className="mt-2 px-4 text-sm">{msg}</p>}
           <input
@@ -226,9 +255,9 @@ export function SettingsView({
           <Group title="Informazioni">
             <Row icon={<CircleHelp size={17} />} label="Come si usa" onClick={() => setPage("aiuto")} />
             <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
-            <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/cashflo" />
+            <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/wallet" />
           </Group>
-          <p className="mt-6 text-center text-xs text-[var(--dim)]">Wallet</p>
+          <p className="mt-8 text-center text-[12px] text-[var(--dim)]">Wallet · open source</p>
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
@@ -250,34 +279,65 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
     onSave(c);
   };
   return (
-    <form onSubmit={save} className="pt-1">
+    <form onSubmit={save} className="card px-5 pb-5 pt-6 text-center">
       <label className="block text-sm text-[var(--dim)]" htmlFor="importo-iniziale">{label}</label>
-      <div className="mt-2 flex gap-2">
-        <input id="importo-iniziale" className="field flex-1" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-        <button type="submit" className="btn-primary">Salva</button>
+      <div className="mt-2 flex items-baseline justify-center gap-1.5">
+        <input
+          id="importo-iniziale"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => { setValue(e.target.value); setMsg(""); }}
+          className="font-display min-w-0 max-w-full bg-transparent text-right text-[44px] font-bold outline-none"
+          style={{ width: `${Math.max(4, value.length) + 0.5}ch` }}
+        />
+        <span className="font-display text-[32px] font-bold">€</span>
       </div>
-      {msg && <p role="alert" className="mt-2 text-sm text-[var(--expense)]">{msg}</p>}
+      {msg && <p role="alert" className="mt-1 text-sm text-[var(--expense)]">{msg}</p>}
+      <button type="submit" className="btn-primary mt-5 w-full">Salva</button>
     </form>
   );
 }
 
+const PRIVACY: [ReactNode, string, string][] = [
+  [<Code size={17} />, "Open source", "Il codice di Wallet è pubblico su GitHub: chiunque può leggerlo e verificare cosa fa l'app."],
+  [<Smartphone size={17} />, "Dati sul tuo dispositivo", "Wallet non ha un server. I movimenti sono salvati nel browser di questo dispositivo e non lasciano il telefono o il computer, a meno che tu non scelga di sincronizzarli."],
+  [<Cloud size={17} />, "Sincronizzazione facoltativa", "Se colleghi GitHub, i dati vengono scritti direttamente nella tua repository privata, senza passare da altri servizi. Solo tu puoi vederla."],
+  [<KeyRound size={17} />, "Il tuo token", "Il token di GitHub resta salvato solo su questo dispositivo e può accedere unicamente alla repository dei dati che hai scelto. Puoi revocarlo in qualsiasi momento dalle impostazioni di GitHub."],
+  [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
+  [<Globe size={17} />, "Ospitata su GitHub Pages", "Come per qualsiasi sito, GitHub può registrare dati tecnici di accesso, come l'indirizzo IP, secondo la propria informativa sulla privacy."],
+  [<Trash2 size={17} />, "Cancellare tutto", "Elimina i dati del sito dalle impostazioni del browser e, se l'hai creata, la repository dei dati su GitHub."],
+];
+
 function PrivacyPage() {
   return (
-    <div className="space-y-3 pb-2 text-[15px] leading-relaxed">
-      <p>Wallet è un'app open source: tutto il codice è pubblico e chiunque può verificarlo.</p>
-      <p>Non esiste un server di Wallet. I movimenti restano su questo dispositivo oppure, se colleghi GitHub, vengono salvati direttamente nella tua repo privata, che puoi vedere solo tu.</p>
-      <p>Nessun dato viene raccolto, analizzato o condiviso. Non ci sono account, pubblicità né sistemi di tracciamento.</p>
-      <p>Il token di GitHub resta salvato solo sul dispositivo e serve unicamente a leggere e scrivere il file dei tuoi dati.</p>
-      <p className="text-[var(--dim)]">Per cancellare tutto basta eliminare i dati del sito dal browser e, se l'hai creata, la repo dei dati su GitHub.</p>
+    <div>
+      <div className="card px-6 pb-6 pt-7 text-center">
+        <span className="settings-icon mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white" aria-hidden>
+          <ShieldCheck size={28} />
+        </span>
+        <h2 className="mt-4 text-[22px] font-bold">I tuoi dati restano tuoi</h2>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[var(--dim)]">Wallet è pensata per funzionare senza raccogliere nulla su di te.</p>
+      </div>
+      <ul className="card mt-4 overflow-hidden">
+        {PRIVACY.map(([icon, title, text], i) => (
+          <li key={title} className={`flex gap-3.5 px-4 py-4 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+            <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>{icon}</span>
+            <span className="min-w-0">
+              <span className="block text-[16px] font-semibold">{title}</span>
+              <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 const HELP: [string, string][] = [
   ["Conto", "I movimenti digitali. Tocca Aggiungi movimento per un'entrata o un'uscita."],
-  ["Abbonamenti", "Le uscite fisse, mensili o annuali, si registrano da sole a ogni scadenza. Nel grafico la linea tratteggiata è il saldo previsto."],
-  ["Contanti", "Prelievo sposta soldi dal conto ai contanti, Versamento li riporta sul conto. Il totale non cambia."],
-  ["Budget", "Dai un nome e una cifra, per esempio Regali 50 €. Le uscite con quella categoria la consumano: vedi quanto resta o di quanto sfori. Tocca il budget per vedere le spese o aggiungerne una."],
+  ["Abbonamenti", "Le uscite fisse, mensili o annuali, si registrano da sole a ogni scadenza e contano nel saldo previsto a fine mese."],
+  ["Contanti", "Tieni traccia dei contanti che hai e di come li spendi, separati dal conto."],
+  ["Budget", "Dai un nome e una cifra, per esempio Regali 50 €. Le uscite con quella categoria la consumano: vedi subito quanto resta o di quanto sfori. Usa Aggiungi spesa direttamente dal budget."],
   ["Storico", "Tocca un anno, poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
   ["Importi", "L'occhio nasconde o mostra le cifre."],
   ["Sincronizzazione", "Con GitHub collegato i dati si sincronizzano da soli all'apertura e ogni pochi minuti, oppure da Sincronizza ora."],
@@ -286,11 +346,11 @@ const HELP: [string, string][] = [
 
 function HelpPage() {
   return (
-    <dl className="space-y-3 pb-2 text-[15px]">
+    <dl className="card divide-y divide-[var(--border)] overflow-hidden">
       {HELP.map(([k, v]) => (
-        <div key={k}>
-          <dt className="font-semibold">{k}</dt>
-          <dd className="text-[var(--dim)]">{v}</dd>
+        <div key={k} className="px-5 py-3.5">
+          <dt className="text-[15px] font-semibold">{k}</dt>
+          <dd className="mt-0.5 text-[15px] leading-snug text-[var(--dim)]">{v}</dd>
         </div>
       ))}
     </dl>
@@ -397,7 +457,7 @@ function SyncSection({
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
           Se non ce l'hai, crea la{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "wallet-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             repo privata dei dati
           </a>{" "}
           (lascia <i>Private</i> e attiva <i>Add README</i>).
@@ -409,7 +469,7 @@ function SyncSection({
           </a>
           .
         </li>
-        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "cashflo-dati"}</b>.</li>
+        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "wallet-dati"}</b>.</li>
         <li>In «Permissions › Repository permissions» imposta <b>Contents: Read and write</b>.</li>
         <li>Premi <i>Generate token</i>, copia il token con l'icona di copia e incollalo qui sotto.</li>
       </ol>

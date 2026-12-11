@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Cloud, CloudOff, LoaderCircle, Search, Settings, TriangleAlert } from "lucide-react";
+import { ChevronLeft, Cloud, Plus, CloudOff, LoaderCircle, Search, Settings, TriangleAlert } from "lucide-react";
 import { BudgetForm, RuleForm, TransferForm, type BudgetDraft, type RuleDraft, type TransferDraft } from "./Forms";
-import { liveBudgets, liveTx } from "./finance";
+import { budgetStatus, liveBudgets, liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
 import { accountOf, ALL_EXPENSES, todayLocal, uid, type Account, type Budget, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
 import { haptic } from "./platform";
@@ -206,6 +206,17 @@ export function App() {
     done();
   };
 
+  const deleteBudget = (b: Budget, txIds: string[]) => {
+    const now = Date.now();
+    const ids = new Set(txIds);
+    update((l) => ({
+      ...l,
+      budgets: l.budgets.map((x) => (x.id === b.id ? { ...x, deleted: true, updatedAt: now } : x)),
+      transactions: l.transactions.map((t) => (ids.has(t.id) && !t.deleted ? { ...t, deleted: true, updatedAt: now } : t)),
+    }));
+    haptic(12);
+  };
+
   const actions: RowActions = {
     onEdit: (tx) =>
       setModal(
@@ -233,6 +244,7 @@ export function App() {
     onRule: (rule) => setModal({ type: "rule", editing: rule }),
     onTransfer: (direction) => setModal({ type: "transfer", editing: null, direction }),
     onBudget: (b) => setModal({ type: "budget", editing: b }),
+    onDeleteBudget: (b, txIds) => deleteBudget(b, txIds),
     onAddTo: (category) => setModal({ type: "tx", editing: null, kind: "spesa", account: "conto", category }),
     onSettings: () => go("impostazioni"),
   };
@@ -260,64 +272,63 @@ export function App() {
 
   return (
     <div className="app min-h-[100lvh] text-[var(--text)]">
-      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] lg:h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
-      <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] hidden items-center gap-2 lg:flex rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
-        <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} className="brand flex min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-2">
-          <picture className="shrink-0">
+      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.75rem)]" aria-hidden />
+      <header className="appbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 sm:mx-auto sm:max-w-xl lg:max-w-6xl lg:gap-3">
+        <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} aria-label="Wallet" className="brand logo-bubble flex h-[3.6rem] w-[3.6rem] shrink-0 items-center justify-center rounded-full">
+          <picture>
             <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
-            <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
+            <img src="./logo.png" alt="" className="h-11 w-11 rounded-full" />
           </picture>
-          <span className="font-display brand-name truncate text-xl font-semibold">Wallet</span>
         </a>
-                <nav aria-label="Sezioni" className="top-nav mx-auto hidden items-center gap-1 lg:flex">
-          {TABS.map((t) => (
-            <a
-              key={t.id}
-              href={`#/${t.id}`}
-              onClick={(e) => { e.preventDefault(); go(t.id); }}
-              aria-current={tab === t.id ? "page" : undefined}
-              className="nav-link flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium"
-            >
-              {t.icon(16)} {t.label}
-            </a>
-          ))}
-        </nav>
-        <button type="button" onClick={() => go("impostazioni/cerca")} className="search-trigger hidden h-9 w-52 items-center gap-2 rounded-full px-3 text-sm text-[var(--dim)] lg:flex">
-          <Search size={16} aria-hidden />
-          <span className="flex-1 text-left">Cerca movimenti</span>
-          <kbd>/</kbd>
-        </button>
-        <button
-          type="button"
-          onClick={onSync}
-          aria-label={sync.text}
-          title={status.state === "error" ? status.message : sync.text}
-          className="icon-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]"
-          style={{ color: sync.color }}
-        >
-          {sync.icon}
-        </button>
-        <button type="button" aria-label="Impostazioni" aria-current={tab === "impostazioni" ? "page" : undefined} onClick={() => go("impostazioni")} className="icon-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
-          <Settings size={17} aria-hidden />
-        </button>
+        <div className="topbar flex min-w-0 flex-1 items-center gap-1 rounded-full p-1.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:pl-5">
+          <span className="brand-name hidden text-[18px] font-semibold tracking-tight lg:block">Wallet</span>
+          <nav aria-label="Sezioni" className="top-nav flex min-w-0 flex-1 items-center justify-between gap-0.5 lg:flex-none lg:justify-center lg:gap-1">
+            {[...TABS.map((t) => ({ id: t.id as Section, label: t.label, icon: t.icon })), { id: "impostazioni" as Section, label: "Impostazioni", icon: (n: number) => <Settings size={n} aria-hidden /> }].map((t) => (
+              <a
+                key={t.id}
+                href={`#/${t.id}`}
+                onClick={(e) => { e.preventDefault(); haptic(6); go(t.id); }}
+                aria-current={tab === t.id ? "page" : undefined}
+                className="nav-tab"
+              >
+                <span className="nav-icon relative">
+                    {t.icon(20)}
+                    {t.id === "impostazioni" && status.state === "error" && <span aria-hidden className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[var(--expense)]" />}
+                </span>
+                <span className="nav-label">{t.label}</span>
+              </a>
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={onSync}
+            aria-label={sync.text}
+            title={status.state === "error" ? status.message : sync.text}
+            className="icon-btn hidden h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-full lg:flex"
+            style={{ color: sync.color }}
+          >
+            {sync.icon}
+          </button>
+        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1rem)] lg:px-8 lg:pb-12 lg:pt-4">
-        <div className="page-head mb-4 flex items-end justify-between gap-3 px-1">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+3rem)] pt-5 lg:px-8 lg:pb-12 lg:pt-6">
+        <div className="page-head mb-4 flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
             {sub && (
               <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-[16px] text-[var(--accent)]">
                 <ChevronLeft size={20} aria-hidden /> Impostazioni
               </a>
             )}
-            <h1 className="font-display flex items-center gap-2.5 text-[32px] font-semibold leading-tight">
-              {!sub && <picture className="page-logo shrink-0 lg:hidden">
-                <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
-                <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
-              </picture>}
+            <h1 className="font-display text-[30px] font-bold leading-tight tracking-tight">
               {sub ? SETTINGS_TITLE[sub] : PAGE[tab].title}
             </h1>
           </div>
+          {tab === "budget" && budgets.length > 0 && (
+            <button type="button" onClick={() => setModal({ type: "budget", editing: null })} className="btn-primary add-inline shrink-0 !rounded-full !px-4">
+              <Plus size={18} aria-hidden /> Nuovo
+            </button>
+          )}
         </div>
 
         <div key={`${tab}/${sub ?? ""}`} className="view">
@@ -381,39 +392,6 @@ export function App() {
 
       {fab}
 
-      <nav aria-label="Menu" className="tabbar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="tabbar-row">
-          <div className="tabbar-inner">
-            {TABS.map((t) => (
-              <a
-                key={t.id}
-                href={`#/${t.id}`}
-                onClick={(e) => { e.preventDefault(); haptic(6); go(t.id); }}
-                aria-current={tab === t.id ? "page" : undefined}
-                className="tab-item"
-              >
-                <span className="tab-icon">{t.icon(22)}</span>
-                <span className="tab-label">{t.label}</span>
-              </a>
-            ))}
-            <a
-              href="#/impostazioni"
-              onClick={(e) => { e.preventDefault(); haptic(6); go("impostazioni"); }}
-              aria-current={tab === "impostazioni" ? "page" : undefined}
-              className="tab-item"
-              aria-label="Impostazioni"
-            >
-              <span className="tab-icon relative">
-                <Settings size={22} aria-hidden />
-                {status.state === "error" && (
-                  <span aria-hidden className="absolute right-[calc(50%-14px)] top-0.5 h-2 w-2 rounded-full bg-[var(--expense)]" />
-                )}
-              </span>
-              <span className="tab-label">Impostazioni</span>
-            </a>
-          </div>
-        </div>
-      </nav>
 
       {welcome && (
         <Sheet title="Benvenuto in Wallet" onClose={() => closeWelcome(false)}>
@@ -443,6 +421,7 @@ export function App() {
           initialKind={modal.kind}
           initialAccount={modal.account}
           initialCategory={modal.category}
+          lockCategory={!!modal.category}
           usedCategories={usedCategories}
           onSave={(d) => saveTx(d, modal.editing)}
           onClose={() => setModal(null)}
@@ -464,7 +443,7 @@ export function App() {
         <BudgetForm
           editing={modal.editing}
           onSave={(d) => saveBudget(d, modal.editing)}
-          onDelete={modal.editing ? () => { const id = modal.editing!.id; update((l) => ({ ...l, budgets: l.budgets.map((b) => (b.id === id ? { ...b, deleted: true, updatedAt: Date.now() } : b)) })); done(); } : null}
+          onDelete={modal.editing ? () => { const b = modal.editing!; deleteBudget(b, budgetStatus(ledger).find((x) => x.budget.id === b.id)?.txs.map((t) => t.id) ?? []); done(); } : null}
           onClose={() => setModal(null)}
         />
       )}

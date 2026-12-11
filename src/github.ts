@@ -9,7 +9,7 @@ export type SyncConfig = {
 const CONFIG_KEY = "ees.sync.v1";
 
 export const DEFAULT_OWNER: string = import.meta.env.VITE_DATA_OWNER ?? "";
-export const DEFAULT_REPO: string = import.meta.env.VITE_DATA_REPO ?? "cashflo-dati";
+export const DEFAULT_REPO: string = import.meta.env.VITE_DATA_REPO ?? "wallet-dati";
 export const DEFAULT_BRANCH: string = import.meta.env.VITE_DATA_BRANCH ?? "main";
 export const DEFAULT_PATH = "data/registro.json";
 

@@ -1,30 +1,29 @@
 # Wallet
 
-Wallet è un'applicazione web per la gestione delle finanze personali. Tiene separati il conto e i contanti, registra in automatico gli abbonamenti, prevede l'andamento del saldo e permette di fissare dei budget. Si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
+Wallet è un'applicazione web per la gestione delle finanze personali. Tiene separati il conto e i contanti, registra in automatico gli abbonamenti, prevede il saldo di fine mese e permette di fissare dei budget. Si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
 
-**Indirizzo:** https://acbruni.github.io/cashflo/
+**Indirizzo:** https://acbruni.github.io/wallet/
 
 ## Sezioni
 
-Il menu principale comprende tre sezioni e le impostazioni.
+Il menu, posto in alto accanto al logo, comprende tre sezioni e le impostazioni.
 
 ### Conto
 
 - **Saldo del conto**, con entrate e uscite del mese corrente e saldo previsto a fine mese
 - **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo
 - **Addebiti dei prossimi 30 giorni**
-- **Grafico** dell'andamento del saldo, con la previsione tratteggiata basata sugli addebiti programmati
 - **Storico** per anni e mesi, con la ripartizione delle uscite per categoria
 
 ### Contanti
 
 - **Saldo del denaro liquido**, separato dai movimenti digitali
-- **Prelievi e versamenti** tra conto e contanti, che non modificano il totale
-- **Entrate e uscite in contanti**, con grafico e storico dedicati
+- **Entrate e uscite in contanti** del mese corrente
+- **Ripartizione delle spese** per categoria e storico dedicato
 
 ### Budget
 
-Un budget è una cifra destinata a uno scopo, ad esempio 50 € per i regali. Le uscite della categoria corrispondente, dal conto o in contanti, ne riducono la disponibilità; per ciascun budget sono indicati la cifra rimanente oppure l'importo dello sforamento e l'elenco delle spese conteggiate.
+Un budget è una cifra destinata a uno scopo, ad esempio 50 € per i regali. Le uscite della categoria corrispondente, dal conto o in contanti, ne riducono la disponibilità; per ciascun budget sono indicati la cifra rimanente oppure l'importo dello sforamento e l'elenco delle spese conteggiate. Ogni budget consente di aggiungere direttamente una spesa o di modificarne nome e importo.
 
 ### Impostazioni
 
@@ -49,7 +48,7 @@ In entrambi i casi i dati non transitano da server di terze parti e non vengono 
 
 ### Configurazione della sincronizzazione
 
-1. Creare un repository **privato** destinato ai dati, ad esempio `cashflo-dati`.
+1. Creare un repository **privato** destinato ai dati, ad esempio `wallet-dati`.
 2. Generare un *fine-grained personal access token* da [questa pagina](https://github.com/settings/personal-access-tokens/new), limitando l'accesso al solo repository dei dati e concedendo il permesso **Contents: Read and write**.
 3. Nell'applicazione, aprire **Impostazioni → Account GitHub** e inserire nome utente, nome del repository e token.
 
@@ -63,7 +62,7 @@ La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodi
 - **Android:** in Chrome, *menu → Installa app*.
 - **Mac:** in Safari, *File → Aggiungi al Dock*.
 
-L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante; su Android segue Material 3, con barra di navigazione inferiore, pulsante di azione flottante, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
+L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante; su Android segue Material 3, con indicatori di navigazione, pulsante di azione flottante, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
 
 ## Sviluppo
 
@@ -72,6 +71,6 @@ npm install
 npm run dev
 ```
 
-Tecnologie: React, TypeScript, Vite, Tailwind CSS, Recharts.
+Tecnologie: React, TypeScript, Vite, Tailwind CSS.
 
 La pubblicazione su GitHub Pages avviene automaticamente a ogni push sul branch `main`.

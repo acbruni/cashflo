@@ -40,6 +40,7 @@ export function TxForm({
   initialKind = "spesa",
   initialAccount = "conto",
   initialCategory,
+  lockCategory = false,
   usedCategories,
   onSave,
   onClose,
@@ -48,6 +49,7 @@ export function TxForm({
   initialKind?: MoneyKind;
   initialAccount?: Account;
   initialCategory?: string;
+  lockCategory?: boolean;
   usedCategories: Record<MoneyKind, string[]>;
   onSave: (draft: TxDraft) => void;
   onClose: () => void;
@@ -60,7 +62,6 @@ export function TxForm({
   const [newCat, setNewCat] = useState("");
   const [date, setDate] = useState(editing?.date ?? todayLocal());
   const [note, setNote] = useState(editing?.note ?? "");
-  const [recurring, setRecurring] = useState(false);
   const [error, setError] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -78,7 +79,6 @@ export function TxForm({
 
   const changeKind = (k: MoneyKind) => {
     setKind(k);
-    if (k === "entrata") setRecurring(false);
     setCategory(DEFAULT_CATEGORIES[k][0]!);
   };
 
@@ -94,15 +94,16 @@ export function TxForm({
     const cat = (addingCat ? newCat : category).trim().slice(0, 40);
     if (!cat) return setError("Scrivi il nome della nuova categoria.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Scegli una data.");
-    onSave({ kind, account, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: !editing && recurring });
+    onSave({ kind, account, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: false });
   };
 
+  const formTitle = editing ? "Modifica movimento" : lockCategory ? "Nuova spesa" : "Nuovo movimento";
   const header = (
     <div className="form-header grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1 pt-2 sm:pt-4">
       <button type="button" onClick={onClose} className="form-cancel justify-self-start px-1 py-2 text-[17px]" style={{ color: accent }}>
         Annulla
       </button>
-      <h2 className="text-[17px] font-semibold">{editing ? "Modifica movimento" : "Nuovo movimento"}</h2>
+      <h2 className="text-[17px] font-semibold">{formTitle}</h2>
       <button
         type="button"
         onClick={() => submit()}
@@ -118,9 +119,9 @@ export function TxForm({
   const row = "flex min-h-[46px] items-center gap-3 px-4 [&>span]:text-[15px]";
 
   return (
-    <Sheet title={editing ? "Modifica movimento" : "Nuovo movimento"} onClose={onClose} header={header} center>
+    <Sheet title={formTitle} onClose={onClose} header={header} center>
       <form onSubmit={submit} className="pt-2">
-        <Segmented
+        {!lockCategory && <Segmented
           label="Tipo di movimento"
           value={kind}
           onChange={changeKind}
@@ -128,7 +129,7 @@ export function TxForm({
             { value: "spesa", label: "Uscita", activeBg: "var(--expense)", activeFg: "var(--on-expense)" },
             { value: "entrata", label: "Entrata", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
           ]}
-        />
+        />}
 
         <label htmlFor="importo" className="sr-only">Importo in euro</label>
         <div className="mt-3 flex items-baseline justify-center gap-1.5" style={{ color: accent }}>
@@ -149,7 +150,12 @@ export function TxForm({
         </div>
 
         <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
-          <label className={`${row} relative`}>
+          {lockCategory ? (
+            <div className={row}>
+              <span className="flex-1 text-[15px]">Budget</span>
+              <span className="truncate text-[15px] font-medium">{category}</span>
+            </div>
+          ) : <label className={`${row} relative`}>
             <span className="flex-1 text-[15px]">Categoria</span>
             <span className="truncate text-[15px] text-[var(--dim)]">{addingCat ? "Nuova categoria" : category}</span>
             <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
@@ -162,7 +168,7 @@ export function TxForm({
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               <option value={NEW_CATEGORY}>Nuova categoria…</option>
             </select>
-          </label>
+          </label>}
           {addingCat && (
             <div className={row}>
               <input
@@ -183,7 +189,7 @@ export function TxForm({
             <select
               aria-label={income ? "Ricevuto su" : "Pagato con"}
               value={account}
-              onChange={(e) => { setAccount(e.target.value as Account); if (e.target.value === "contanti") setRecurring(false); }}
+              onChange={(e) => { setAccount(e.target.value as Account); }}
               className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
             >
               <option value="conto">Conto</option>
@@ -213,12 +219,6 @@ export function TxForm({
               className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
             />
           </label>
-          {!editing && account === "conto" && kind === "spesa" && (
-            <label className={`${row} cursor-pointer`}>
-              <span className="flex-1 text-[15px]">Abbonamento mensile</span>
-              <input type="checkbox" role="switch" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} className="switch" />
-            </label>
-          )}
         </div>
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
         <button type="submit" className="sr-only">Aggiungi</button>
