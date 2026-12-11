@@ -6,7 +6,7 @@ Cashflo è un'applicazione web per la gestione delle finanze personali. Tiene se
 
 ## Sezioni
 
-L'applicazione è organizzata in tre sezioni, raggiungibili dal menu principale. Accanto al menu si trovano la ricerca, lo stato della sincronizzazione e le impostazioni.
+L'applicazione è organizzata in tre sezioni, raggiungibili dal menu principale insieme alle impostazioni. Dalle impostazioni si accede anche alla ricerca tra i movimenti e alla sincronizzazione; sul computer ricerca e sincronizzazione sono disponibili anche nella barra in alto.
 
 ### Conto
 

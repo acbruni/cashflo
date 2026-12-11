@@ -1,4 +1,4 @@
-const CACHE = "cashflo-v11";
+const CACHE = "cashflo-v12";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./manifest.webmanifest", "./icon-192.png"])).then(() => self.skipWaiting()));
 });
