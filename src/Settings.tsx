@@ -926,41 +926,43 @@ function SyncSection({
           . Se non hai un account,{" "}
           <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
             registrati gratis
-          </a>
-          , poi torna qui.
+          </a>{" "}
+          e poi accedi.
         </li>
         <li>
-          Tocca{" "}
+          Apri{" "}
           <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "wallet-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
-            crea la cartella privata dei dati
-          </a>
-          .
+            New repository
+          </a>{" "}
+          per creare la repository privata dei dati.
         </li>
         <li>
-          Nella pagina che si apre lascia <i>Private</i>, attiva <i>Add README</i> e premi <i>Create repository</i>.
+          Controlla <i>Repository name</i>: <b>{repo || "wallet-dati"}</b>. Scegli <i>Private</i>, attiva <i>Add a README file</i> e premi <i>Create repository</i>.
         </li>
         <li>
-          Torna in Wallet e tocca{" "}
-          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Wallet ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Wallet", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
-            crea la chiave di accesso (token)
-          </a>
-          .
+          Resta su GitHub: tocca la tua foto profilo, poi <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
         </li>
         <li>
-          In «Repository access» scegli <i>Only select repositories</i>, poi seleziona solo <b>{repo || "wallet-dati"}</b>.
+          Premi <i>Generate new token</i>.
         </li>
         <li>
-          In «Permissions › Repository permissions» imposta <b>Contents: Read and write</b>.
+          In <i>Token name</i> scrivi <b>Wallet</b>. In <i>Expiration</i> scegli <b>365 days</b>. In <i>Resource owner</i> lascia il tuo nome utente.
         </li>
         <li>
-          Premi <i>Generate token</i> e copia la chiave con l'icona di copia.
+          In <i>Repository access</i> scegli <i>Only select repositories</i>, poi in <i>Select repositories</i> seleziona solo <b>{repo || "wallet-dati"}</b>.
         </li>
         <li>
-          Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub e il nome della cartella, incolla la chiave e premi <b>Collega</b>.
+          In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Non serve nessun altro permesso.
+        </li>
+        <li>
+          Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
+        </li>
+        <li>
+          Solo ora torna in Wallet: scrivi qui sotto il tuo nome utente GitHub e il nome della repository, incolla il token e premi <b>Collega</b>.
         </li>
       </ol>
       <p className="mt-3 text-sm text-[var(--dim)]">
-        La chiave scade dopo un anno: quando succede, ripeti i passaggi dal punto 4 e incolla la nuova chiave.
+        Il token scade dopo un anno: quando succede, crea un nuovo token dai passaggi 4–9 e incollalo qui.
       </p>
       <form onSubmit={connect} className="mt-4 grid gap-2 sm:grid-cols-2">
         <input className="field" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
