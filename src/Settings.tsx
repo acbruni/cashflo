@@ -347,7 +347,7 @@ function DeletePage({
       </span>
       <h2 className="mt-4 text-center text-[22px] font-bold">Eliminare tutti i dati?</h2>
       <p className="mx-auto mt-2 max-w-sm text-center text-[15px] leading-relaxed text-[var(--dim)]">
-        Vengono cancellati movimenti, abbonamenti, budget e saldi iniziali su questo dispositivo
+        Vengono cancellati movimenti, abbonamenti e saldi iniziali su questo dispositivo
         {config
           ? ` e il file nella repository privata ${config.owner}/${config.repo} viene svuotato, così la cancellazione raggiunge anche gli altri dispositivi collegati. GitHub viene scollegato e il token rimosso da questo dispositivo.`
           : "."}{" "}
@@ -425,7 +425,7 @@ const PRIVACY: [ReactNode, string, string][] = [
   [<QrCode size={17} />, "Il codice QR", "Il codice QR per collegare un altro dispositivo contiene il tuo token di GitHub: chi lo inquadra può collegarsi alla repository dei tuoi dati. Trattalo come una password: non mostrarlo, fotografarlo o inviarlo ad altri. Se sospetti che qualcuno l'abbia visto, revoca il token dalle impostazioni di GitHub e creane uno nuovo."],
   [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
   [<Globe size={17} />, "Ospitata su GitHub Pages", "Come per qualsiasi sito, GitHub può registrare dati tecnici di accesso, come l'indirizzo IP, secondo la propria informativa sulla privacy."],
-  [<Trash2 size={17} />, "Cancellare tutto", "In fondo alle Impostazioni, Cancella tutto elimina movimenti, abbonamenti, budget e saldi iniziali da questo dispositivo e, se GitHub è collegato, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso da questo dispositivo. La cronologia della repository su GitHub conserva però le versioni precedenti del file: per eliminarle del tutto cancella la repository da GitHub e revoca il token."],
+  [<Trash2 size={17} />, "Cancellare tutto", "In fondo alle Impostazioni, Cancella tutto elimina movimenti, abbonamenti e saldi iniziali da questo dispositivo e, se GitHub è collegato, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso da questo dispositivo. La cronologia della repository su GitHub conserva però le versioni precedenti del file: per eliminarle del tutto cancella la repository da GitHub e revoca il token."],
 ];
 
 function PrivacyPage() {
@@ -540,7 +540,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Trash2 size={17} />,
         title: "Cancellare tutto",
-        text: "In fondo alle Impostazioni trovi Cancella tutto: elimina movimenti, abbonamenti, budget e saldi iniziali da questo dispositivo e, se hai collegato GitHub, svuota anche il file nella repository privata, così la cancellazione raggiunge gli altri dispositivi collegati. GitHub viene scollegato e il token rimosso da questo dispositivo. Se vuoi conservare una copia, salva prima un backup completo: potrai reimportarlo in qualsiasi momento.",
+        text: "In fondo alle Impostazioni trovi Cancella tutto: elimina movimenti, abbonamenti e saldi iniziali da questo dispositivo e, se hai collegato GitHub, svuota anche il file nella repository privata, così la cancellazione raggiunge gli altri dispositivi collegati. GitHub viene scollegato e il token rimosso da questo dispositivo. Se vuoi conservare una copia, salva prima un backup completo: potrai reimportarlo in qualsiasi momento.",
         steps: ["Apri Impostazioni e scorri fino in fondo.", "Tocca Cancella tutto.", "Scrivi CANCELLA e conferma."],
       },
       {
