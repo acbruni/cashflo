@@ -3,7 +3,7 @@ import { ChevronLeft, Cloud, Plus, CloudOff, LoaderCircle, Search, Settings, Tri
 import { RuleForm, TransferForm, type RuleDraft, type TransferDraft } from "./Forms";
 import { liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
-import { accountOf, todayLocal, uid, type Account, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
+import { accountIdOf, accountOf, activeBankAccounts, todayLocal, uid, type Account, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
 import { haptic } from "./platform";
 import { SETTINGS_TITLE, SettingsView, type SettingsPage } from "./Settings";
 import { DEFAULT_CATEGORIES, TxForm, type TxDraft } from "./TxForm";
@@ -38,8 +38,8 @@ function syncInfo(status: SyncStatus) {
 }
 
 type Modal =
-  | { type: "tx"; editing: Tx | null; kind: MoneyKind; account: Account }
-  | { type: "rule"; editing: Rule | null }
+  | { type: "tx"; editing: Tx | null; kind: MoneyKind; account: Account; accountId?: string }
+  | { type: "rule"; editing: Rule | null; accountId?: string }
   | { type: "transfer"; editing: Tx | null; direction: TransferDraft["direction"] }
   | null;
 
@@ -94,8 +94,14 @@ export function App() {
     return { entrata: sort(e), spesa: sort(s) };
   }, [rows, ledger.rules]);
 
-  const openAdd = useCallback((kind: MoneyKind = "spesa", account?: Account) => {
-    setModal({ type: "tx", editing: null, kind, account: account ?? (readTab() === "contanti" ? "contanti" : "conto") });
+  const openAdd = useCallback((kind: MoneyKind = "spesa", account?: Account, accountId?: string) => {
+    setModal({
+      type: "tx",
+      editing: null,
+      kind,
+      account: account ?? (readTab() === "contanti" ? "contanti" : "conto"),
+      accountId,
+    });
   }, []);
 
   useEffect(() => {
@@ -134,24 +140,57 @@ export function App() {
       update((l) => ({
         ...l,
         transactions: l.transactions.map((t) =>
-          t.id === editing.id ? { ...t, kind: d.kind, account: d.account, amountCents: d.amountCents, category: d.category, date: d.date, note: d.note, updatedAt: now } : t,
+          t.id === editing.id
+            ? { ...t, kind: d.kind, account: d.account, accountId: d.accountId, amountCents: d.amountCents, category: d.category, date: d.date, note: d.note, updatedAt: now }
+            : t,
         ),
       }));
     } else if (d.recurring) {
       update((l) => ({
         ...l,
-        rules: [...l.rules, { id: uid(), kind: d.kind, account: d.account, every: "mese", amountCents: d.amountCents, category: d.category, note: d.note, day: Number(d.date.slice(8, 10)) || 1, startMonth: d.date.slice(0, 7), active: true, updatedAt: now }],
+        rules: [
+          ...l.rules,
+          {
+            id: uid(),
+            kind: d.kind,
+            account: d.account,
+            accountId: d.accountId,
+            every: "mese",
+            amountCents: d.amountCents,
+            category: d.category,
+            note: d.note,
+            day: Number(d.date.slice(8, 10)) || 1,
+            startMonth: d.date.slice(0, 7),
+            active: true,
+            updatedAt: now,
+          },
+        ],
       }));
     } else {
       update((l) => ({
         ...l,
-        transactions: [...l.transactions, { id: uid(), kind: d.kind, account: d.account, amountCents: d.amountCents, category: d.category, date: d.date, note: d.note, ruleId: null, recurrenceMonth: null, updatedAt: now }],
+        transactions: [
+          ...l.transactions,
+          {
+            id: uid(),
+            kind: d.kind,
+            account: d.account,
+            accountId: d.accountId,
+            amountCents: d.amountCents,
+            category: d.category,
+            date: d.date,
+            note: d.note,
+            ruleId: null,
+            recurrenceMonth: null,
+            updatedAt: now,
+          },
+        ],
       }));
     }
     done(d.date);
   };
 
-  const saveRule = (d: RuleDraft, editing: Rule | null) => {
+  const saveRule = (d: RuleDraft, editing: Rule | null, accountId?: string) => {
     const now = Date.now();
     const day = Number(d.date.slice(8, 10)) || 1;
     const fields = { kind: d.kind, every: d.every, amountCents: d.amountCents, category: d.category, note: d.name, day, startMonth: d.date.slice(0, 7) };
@@ -168,7 +207,10 @@ export function App() {
         }),
       }));
     } else {
-      update((l) => ({ ...l, rules: [...l.rules, { id: uid(), account: "conto", active: true, updatedAt: now, ...fields }] }));
+      update((l) => ({
+        ...l,
+        rules: [...l.rules, { id: uid(), account: "conto", accountId: accountId ?? activeBankAccounts(l)[0]!.id, active: true, updatedAt: now, ...fields }],
+      }));
     }
     done();
   };
@@ -178,6 +220,7 @@ export function App() {
     const fields = {
       kind: "trasferimento" as const,
       account: (d.direction === "prelievo" ? "contanti" : "conto") as Account,
+      accountId: editing ? accountIdOf(editing) : undefined,
       amountCents: d.amountCents,
       category: d.direction === "prelievo" ? "Prelievo" : "Versamento",
       date: d.date,
@@ -208,7 +251,7 @@ export function App() {
       setModal(
         tx.kind === "trasferimento"
           ? { type: "transfer", editing: tx, direction: accountOf(tx) === "conto" ? "versamento" : "prelievo" }
-          : { type: "tx", editing: tx, kind: tx.kind, account: accountOf(tx) },
+          : { type: "tx", editing: tx, kind: tx.kind, account: accountOf(tx), accountId: accountIdOf(tx) },
       ),
     onDelete: (tx) => {
       update((l) => ({ ...l, transactions: l.transactions.map((t) => (t.id === tx.id ? { ...t, deleted: true, updatedAt: Date.now() } : t)) }));
@@ -226,8 +269,8 @@ export function App() {
     actions,
     focusMonth: focus,
     go,
-    onAdd: (kind, account) => openAdd(kind, account),
-    onRule: (rule) => setModal({ type: "rule", editing: rule }),
+    onAdd: (kind, account, accountId) => openAdd(kind, account, accountId),
+    onRule: (rule, accountId) => setModal({ type: "rule", editing: rule, accountId }),
     onTransfer: (direction) => setModal({ type: "transfer", editing: null, direction }),
     onSettings: () => go("impostazioni"),
   };
@@ -236,7 +279,11 @@ export function App() {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     return rows
-      .filter((t) => `${t.category} ${t.note} ${t.date} ${accountOf(t)}`.toLowerCase().includes(q))
+      .filter((t) =>
+        `${t.category} ${t.note} ${t.date} ${accountOf(t)} ${activeBankAccounts(ledger).find((a) => a.id === accountIdOf(t))?.name ?? ""}`
+          .toLowerCase()
+          .includes(q),
+      )
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 150);
   }, [rows, query]);
@@ -395,6 +442,8 @@ export function App() {
           editing={modal.editing}
           initialKind={modal.kind}
           initialAccount={modal.account}
+          initialAccountId={modal.accountId}
+          accounts={activeBankAccounts(ledger)}
           usedCategories={usedCategories}
           onSave={(d) => saveTx(d, modal.editing)}
           onClose={() => setModal(null)}
@@ -403,8 +452,13 @@ export function App() {
       {modal?.type === "rule" && (
         <RuleForm
           editing={modal.editing}
+          accountName={
+            activeBankAccounts(ledger).length > 1
+              ? activeBankAccounts(ledger).find((a) => a.id === (modal.accountId ?? (modal.editing ? accountIdOf(modal.editing) : undefined)))?.name
+              : undefined
+          }
           usedCategories={usedCategories}
-          onSave={(d) => saveRule(d, modal.editing)}
+          onSave={(d) => saveRule(d, modal.editing, modal.accountId)}
           onDelete={modal.editing ? () => { deleteRule(modal.editing!.id); done(); } : null}
           onClose={() => setModal(null)}
         />
