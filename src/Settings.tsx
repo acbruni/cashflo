@@ -504,7 +504,7 @@ function AccountPage({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const save = (e: FormEvent) => {
     e.preventDefault();
-    const c = parseAmountToCents(value, true);
+    const c = value.trim() === "" ? 0 : parseAmountToCents(value, true);
     if (c === null) return setMsg("Importo non valido.");
     onSave(name.trim() || suggestedName || account?.name || "Conto", c);
   };
