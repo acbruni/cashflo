@@ -262,7 +262,7 @@ export function App() {
         </a>
         <div className="topbar flex min-w-0 flex-1 items-center gap-1 rounded-full p-1.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:pl-5">
           <span className="brand-name hidden text-[18px] font-semibold tracking-tight lg:block">Wallet</span>
-          <nav aria-label="Sezioni" className="top-nav flex min-w-0 flex-1 items-center justify-center gap-1 lg:flex-none">
+          <nav aria-label="Sezioni" className="top-nav flex min-w-0 flex-1 items-center justify-between gap-0.5 lg:flex-none lg:justify-center lg:gap-1">
             {[...TABS.map((t) => ({ id: t.id as Section, label: t.label, icon: t.icon })), { id: "impostazioni" as Section, label: "Impostazioni", icon: (n: number) => <Settings size={n} aria-hidden /> }].map((t) => (
               <a
                 key={t.id}
@@ -293,10 +293,10 @@ export function App() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+3rem)] pt-5 lg:px-8 lg:pb-12 lg:pt-6">
-        <div className="page-head mb-4 flex items-center justify-between gap-3 px-1">
+        <div className="page-head mb-4 px-1 text-center">
           <div className="min-w-0">
             {sub && (
-              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-[16px] text-[var(--accent)]">
+              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center justify-center text-[16px] text-[var(--accent)]">
                 <ChevronLeft size={20} aria-hidden /> Impostazioni
               </a>
             )}
