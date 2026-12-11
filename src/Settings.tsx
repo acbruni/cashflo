@@ -938,12 +938,11 @@ function SyncSection({
           : il nome e la visibilità sono già compilati.
         </li>
         <li>
-          Controlla che <i>Repository name</i> sia <b>{DEFAULT_REPO}</b> e che sia scelto <i>Private</i>. Attiva{" "}
-          <i>Add a README file</i>, poi premi <i>Create repository</i>.
+          Imposta <i>Repository name</i> su <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
+          Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
         </li>
         <li>
-          Senza uscire da GitHub, apri la tua foto profilo e vai in <i>Settings</i> › <i>Developer settings</i> ›{" "}
-          <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+          Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
         </li>
         <li>Premi <i>Generate new token</i>.</li>
         <li>
