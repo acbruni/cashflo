@@ -148,7 +148,7 @@ function Row({
 
 export type SettingsPage = null | "github" | "conto" | `conto/${string}` | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella" | "nuovo-conto";
 type Page = SettingsPage;
-export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
+export const SETTINGS_TITLE: Record<string, string> = {
   github: "Account GitHub",
   conto: "Saldo iniziale",
   contanti: "Contanti iniziali",
