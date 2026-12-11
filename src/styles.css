@@ -660,7 +660,7 @@ html[data-platform="android"] .topbar { padding: calc(env(safe-area-inset-top) +
 html[data-platform="android"] .nav-tab { height: 3.5rem; gap: 4px; font-size: 12px; font-weight: 500; background: none; box-shadow: none; }
 @media (max-width: 1023.98px) {
   html[data-platform="android"] .top-nav { transform: translateY(0.625rem); }
-  html[data-platform="android"] .appbar { padding-bottom: 0.875rem; }
+  html[data-platform="android"] .appbar { padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
 }
 html[data-platform="android"] .nav-tab .nav-icon { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 2rem; border-radius: 999px; transition: background 0.2s; }
 html[data-platform="android"] .nav-tab[aria-current="page"] { color: var(--text); font-weight: 700; background: none; box-shadow: none; }
