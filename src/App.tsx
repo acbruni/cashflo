@@ -296,7 +296,7 @@ export function App() {
         <div className="page-head mb-4 px-1 text-center">
           <div className="min-w-0">
             {sub && (
-              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center justify-center text-[16px] text-[var(--accent)]">
+              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-left text-[16px] text-[var(--accent)]">
                 <ChevronLeft size={20} aria-hidden /> Impostazioni
               </a>
             )}
