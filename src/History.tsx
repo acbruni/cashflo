@@ -7,7 +7,7 @@ import { dayLabel, fmt, fmtSigned, monthLabel, monthName } from "./ui";
 export type RowActions = {
   onEdit: (tx: Tx) => void;
   onDelete: (tx: Tx) => void;
-  onStopRule: (ruleId: string) => void;
+  onDeleteRule: (ruleId: string) => void;
   activeRule: (ruleId: string) => boolean;
 };
 
@@ -84,17 +84,25 @@ export function TxRow({
       {open && !confirm && (
         <div className="mt-2 flex flex-wrap gap-1.5 pl-12">
           <button type="button" className="btn !py-1.5 text-sm" onClick={() => actions.onEdit(tx)}><Pencil size={14} aria-hidden /> Modifica</button>
-          {tx.ruleId && actions.activeRule(tx.ruleId) && (
-            <button type="button" className="btn !py-1.5 text-sm" onClick={() => actions.onStopRule(tx.ruleId!)}><Repeat size={14} aria-hidden /> Ferma la ricorrenza</button>
-          )}
           <button type="button" className="btn !py-1.5 text-sm text-[var(--expense)]" onClick={() => setConfirm(true)}><Trash2 size={14} aria-hidden /> Elimina</button>
         </div>
       )}
       {open && confirm && (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
-          <span className="text-sm">Eliminare questo movimento?</span>
-          <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={() => actions.onDelete(tx)}>Sì, elimina</button>
-          <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
+          {tx.ruleId && actions.activeRule(tx.ruleId) ? (
+            <>
+              <span className="w-full text-sm">Eliminare solo questo o tutto l'abbonamento?</span>
+              <button type="button" className="btn !py-1.5 text-sm" onClick={() => actions.onDelete(tx)}>Solo questo</button>
+              <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={() => actions.onDeleteRule(tx.ruleId!)}>Tutto l'abbonamento</button>
+              <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
+            </>
+          ) : (
+            <>
+              <span className="text-sm">Eliminare questo movimento?</span>
+              <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={() => actions.onDelete(tx)}>Sì, elimina</button>
+              <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
+            </>
+          )}
         </div>
       )}
     </li>
@@ -136,7 +144,7 @@ export function HistorySection({
     ...actions,
     onDelete: (tx) => { actions.onDelete(tx); setOpenRow(null); },
     onEdit: (tx) => { actions.onEdit(tx); setOpenRow(null); },
-    onStopRule: (id) => { actions.onStopRule(id); setOpenRow(null); },
+    onDeleteRule: (id) => { actions.onDeleteRule(id); setOpenRow(null); },
   };
 
   const monthDetail = (month: string) => {

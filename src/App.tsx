@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Cloud, Plus, CloudOff, LoaderCircle, Search, Settings, TriangleAlert } from "lucide-react";
-import { BudgetForm, RuleForm, TransferForm, type BudgetDraft, type RuleDraft, type TransferDraft } from "./Forms";
-import { budgetStatus, liveBudgets, liveTx } from "./finance";
+import { RuleForm, TransferForm, type RuleDraft, type TransferDraft } from "./Forms";
+import { liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
-import { accountOf, ALL_EXPENSES, todayLocal, uid, type Account, type Budget, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
+import { accountOf, todayLocal, uid, type Account, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
 import { haptic } from "./platform";
 import { SETTINGS_TITLE, SettingsView, type SettingsPage } from "./Settings";
 import { DEFAULT_CATEGORIES, TxForm, type TxDraft } from "./TxForm";
 import { fmtSigned, Sheet } from "./ui";
 import { useLedger, type SyncStatus } from "./useLedger";
-import { AccountView, BudgetView, CashView, Fab, TABS, type Tab, type ViewProps } from "./Views";
+import { AccountView, CashView, Fab, TABS, type Tab, type ViewProps } from "./Views";
 
 type Section = Tab | "impostazioni";
 type Route = { tab: Section; sub: SettingsPage };
@@ -17,7 +17,6 @@ type Route = { tab: Section; sub: SettingsPage };
 const PAGE: Record<Section, { title: string }> = {
   conto: { title: "Conto" },
   contanti: { title: "Contanti" },
-  budget: { title: "Budget" },
   impostazioni: { title: "Impostazioni" },
 };
 
@@ -42,7 +41,6 @@ type Modal =
   | { type: "tx"; editing: Tx | null; kind: MoneyKind; account: Account; category?: string }
   | { type: "rule"; editing: Rule | null }
   | { type: "transfer"; editing: Tx | null; direction: TransferDraft["direction"] }
-  | { type: "budget"; editing: Budget | null }
   | null;
 
 export function App() {
@@ -92,10 +90,9 @@ export function App() {
       else if (t.kind === "spesa") s.add(t.category);
     }
     for (const r of ledger.rules) if (!r.deleted) (r.kind === "entrata" ? e : s).add(r.category);
-    for (const b of ledger.budgets) if (!b.deleted && b.category !== ALL_EXPENSES) s.add(b.category);
     const sort = (x: Set<string>) => [...x].sort((a, b) => a.localeCompare(b, "it"));
     return { entrata: sort(e), spesa: sort(s) };
-  }, [rows, ledger.rules, ledger.budgets]);
+  }, [rows, ledger.rules]);
 
   const openAdd = useCallback((kind: MoneyKind = "spesa", account?: Account) => {
     setModal({ type: "tx", editing: null, kind, account: account ?? (readTab() === "contanti" ? "contanti" : "conto") });
@@ -110,7 +107,7 @@ export function App() {
       else if (k === "e") { e.preventDefault(); openAdd("entrata"); }
       else if (k === "/") { e.preventDefault(); go("impostazioni/cerca"); }
       else if (k === "h") setHidden((v) => !v);
-      else if (["1", "2", "3"].includes(k)) go(TABS[Number(k) - 1]!.id);
+      else if (["1", "2"].includes(k)) go(TABS[Number(k) - 1]!.id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -156,23 +153,23 @@ export function App() {
 
   const saveRule = (d: RuleDraft, editing: Rule | null) => {
     const now = Date.now();
-    const rule: Rule = {
-      id: uid(),
-      kind: d.kind,
-      account: "conto",
-      every: d.every,
-      amountCents: d.amountCents,
-      category: d.category,
-      note: d.name,
-      day: Number(d.date.slice(8, 10)) || 1,
-      startMonth: d.date.slice(0, 7),
-      active: true,
-      updatedAt: now,
-    };
-    update((l) => {
-      const base = editing ? endRule(l, editing.id, now) : l;
-      return { ...base, rules: [...base.rules, rule] };
-    });
+    const day = Number(d.date.slice(8, 10)) || 1;
+    const fields = { kind: d.kind, every: d.every, amountCents: d.amountCents, category: d.category, note: d.name, day, startMonth: d.date.slice(0, 7) };
+    if (editing) {
+      const today = todayLocal();
+      update((l) => ({
+        ...l,
+        rules: l.rules.map((r) => (r.id === editing.id ? { ...r, ...fields, active: true, updatedAt: now } : r)),
+        transactions: l.transactions.map((t) => {
+          if (t.ruleId !== editing.id || t.deleted || t.date <= today) return t;
+          const [y = 1970, m = 1] = t.date.split("-").map(Number);
+          const dd = Math.min(day, new Date(y, m, 0).getDate());
+          return { ...t, kind: d.kind, amountCents: d.amountCents, category: d.category, note: d.name, date: `${t.date.slice(0, 7)}-${String(dd).padStart(2, "0")}`, updatedAt: now };
+        }),
+      }));
+    } else {
+      update((l) => ({ ...l, rules: [...l.rules, { id: uid(), account: "conto", active: true, updatedAt: now, ...fields }] }));
+    }
     done();
   };
 
@@ -196,23 +193,12 @@ export function App() {
     done(d.date);
   };
 
-  const saveBudget = (d: BudgetDraft, editing: Budget | null) => {
+  const deleteRule = (ruleId: string) => {
     const now = Date.now();
-    const fields = { category: d.category, amountCents: d.amountCents, every: d.every, from: d.from, to: d.to, updatedAt: now };
     update((l) => ({
       ...l,
-      budgets: editing ? l.budgets.map((b) => (b.id === editing.id ? { ...b, ...fields } : b)) : [...l.budgets, { id: uid(), ...fields }],
-    }));
-    done();
-  };
-
-  const deleteBudget = (b: Budget, txIds: string[]) => {
-    const now = Date.now();
-    const ids = new Set(txIds);
-    update((l) => ({
-      ...l,
-      budgets: l.budgets.map((x) => (x.id === b.id ? { ...x, deleted: true, updatedAt: now } : x)),
-      transactions: l.transactions.map((t) => (ids.has(t.id) && !t.deleted ? { ...t, deleted: true, updatedAt: now } : t)),
+      rules: l.rules.map((r) => (r.id === ruleId ? { ...r, active: false, deleted: true, updatedAt: now } : r)),
+      transactions: l.transactions.map((t) => (t.ruleId === ruleId && !t.deleted ? { ...t, deleted: true, updatedAt: now } : t)),
     }));
     haptic(12);
   };
@@ -228,7 +214,7 @@ export function App() {
       update((l) => ({ ...l, transactions: l.transactions.map((t) => (t.id === tx.id ? { ...t, deleted: true, updatedAt: Date.now() } : t)) }));
       haptic(12);
     },
-    onStopRule: (id) => update((l) => endRule(l, id, Date.now())),
+    onDeleteRule: (id) => deleteRule(id),
     activeRule: (id) => !!ledger.rules.find((r) => r.id === id && r.active && !r.deleted),
   };
 
@@ -243,9 +229,6 @@ export function App() {
     onAdd: (kind, account) => openAdd(kind, account),
     onRule: (rule) => setModal({ type: "rule", editing: rule }),
     onTransfer: (direction) => setModal({ type: "transfer", editing: null, direction }),
-    onBudget: (b) => setModal({ type: "budget", editing: b }),
-    onDeleteBudget: (b, txIds) => deleteBudget(b, txIds),
-    onAddTo: (category) => setModal({ type: "tx", editing: null, kind: "spesa", account: "conto", category }),
     onSettings: () => go("impostazioni"),
   };
 
@@ -260,12 +243,9 @@ export function App() {
 
   const sync = syncInfo(status);
   const onSync = () => (config ? void syncNow() : go("impostazioni/github"));
-  const budgets = liveBudgets(ledger);
   const fab =
     tab === "impostazioni"
       ? null
-      : tab === "budget"
-      ? budgets.length > 0 ? <Fab label="Nuovo budget" onClick={() => setModal({ type: "budget", editing: null })} /> : null
       : tab === "contanti"
         ? <Fab label="Nuovo movimento" onClick={() => openAdd("spesa", "contanti")} />
         : <Fab label="Nuovo movimento" onClick={() => openAdd("spesa", "conto")} />;
@@ -324,17 +304,11 @@ export function App() {
               {sub ? SETTINGS_TITLE[sub] : PAGE[tab].title}
             </h1>
           </div>
-          {tab === "budget" && budgets.length > 0 && (
-            <button type="button" onClick={() => setModal({ type: "budget", editing: null })} className="btn-primary add-inline shrink-0 !rounded-full !px-4">
-              <Plus size={18} aria-hidden /> Nuovo
-            </button>
-          )}
         </div>
 
         <div key={`${tab}/${sub ?? ""}`} className="view">
                     {tab === "conto" && <AccountView {...viewProps} />}
           {tab === "contanti" && <CashView {...viewProps} />}
-          {tab === "budget" && <BudgetView {...viewProps} />}
           {tab === "impostazioni" && sub !== "cerca" && (
             <SettingsView
               page={sub}
@@ -432,20 +406,12 @@ export function App() {
           editing={modal.editing}
           usedCategories={usedCategories}
           onSave={(d) => saveRule(d, modal.editing)}
-          onDelete={modal.editing ? () => { const id = modal.editing!.id; update((l) => endRule(l, id, Date.now())); done(); } : null}
+          onDelete={modal.editing ? () => { deleteRule(modal.editing!.id); done(); } : null}
           onClose={() => setModal(null)}
         />
       )}
       {modal?.type === "transfer" && (
         <TransferForm editing={modal.editing} initialDirection={modal.direction} onSave={(d) => saveTransfer(d, modal.editing)} onClose={() => setModal(null)} />
-      )}
-      {modal?.type === "budget" && (
-        <BudgetForm
-          editing={modal.editing}
-          onSave={(d) => saveBudget(d, modal.editing)}
-          onDelete={modal.editing ? () => { const b = modal.editing!; deleteBudget(b, budgetStatus(ledger).find((x) => x.budget.id === b.id)?.txs.map((t) => t.id) ?? []); done(); } : null}
-          onClose={() => setModal(null)}
-        />
       )}
 
     </div>
