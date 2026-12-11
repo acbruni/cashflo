@@ -949,7 +949,7 @@ function SyncSection({
               <li className="flex gap-2.5 text-[15px] leading-snug">
                 <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">3</span>
                 <span>
-                  Imposta <i>Repository name</i> su <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
+                  Chiama la repository <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
                   Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
                 </span>
               </li>
