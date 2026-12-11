@@ -318,7 +318,7 @@ export function SettingsView({
               <Row
                 key={account.id}
                 icon={<Landmark size={17} />}
-                label={accounts.length > 1 ? account.name : "Conto"}
+                label={account.name}
                 value={fmt(account.initialBalanceCents, hidden)}
                 onClick={() => setPage(`conto/${account.id}`)}
               />
