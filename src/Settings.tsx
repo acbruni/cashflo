@@ -11,14 +11,19 @@ import {
   Code,
   Copy,
   Download,
+  EyeOff,
   ExternalLink,
   FileJson,
+  Globe,
+  KeyRound,
   Landmark,
   LogOut,
   QrCode,
   RefreshCw,
   Search,
   ShieldCheck,
+  Smartphone,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -293,20 +298,37 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
   );
 }
 
+const PRIVACY: [ReactNode, string, string][] = [
+  [<Code size={17} />, "Open source", "Il codice di Wallet è pubblico su GitHub: chiunque può leggerlo e verificare cosa fa l'app."],
+  [<Smartphone size={17} />, "Dati sul tuo dispositivo", "Wallet non ha un server. I movimenti sono salvati nel browser di questo dispositivo e non lasciano il telefono o il computer, a meno che tu non scelga di sincronizzarli."],
+  [<Cloud size={17} />, "Sincronizzazione facoltativa", "Se colleghi GitHub, i dati vengono scritti direttamente nella tua repository privata, senza passare da altri servizi. Solo tu puoi vederla."],
+  [<KeyRound size={17} />, "Il tuo token", "Il token di GitHub resta salvato solo su questo dispositivo e può accedere unicamente alla repository dei dati che hai scelto. Puoi revocarlo in qualsiasi momento dalle impostazioni di GitHub."],
+  [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
+  [<Globe size={17} />, "Ospitata su GitHub Pages", "Come per qualsiasi sito, GitHub può registrare dati tecnici di accesso, come l'indirizzo IP, secondo la propria informativa sulla privacy."],
+  [<Trash2 size={17} />, "Cancellare tutto", "Elimina i dati del sito dalle impostazioni del browser e, se l'hai creata, la repository dei dati su GitHub."],
+];
+
 function PrivacyPage() {
   return (
-    <div className="card p-6">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent)] text-white" aria-hidden>
-        <ShieldCheck size={28} />
-      </span>
-      <h2 className="mt-4 text-center text-xl font-bold">I tuoi dati restano tuoi</h2>
-      <div className="mt-4 space-y-3 text-[15px] leading-relaxed">
-        <p>Wallet è un'app open source: tutto il codice è pubblico e chiunque può verificarlo.</p>
-        <p>Non esiste un server di Wallet. I movimenti restano su questo dispositivo oppure, se colleghi GitHub, vengono salvati direttamente nella tua repo privata, che puoi vedere solo tu.</p>
-        <p>Nessun dato viene raccolto, analizzato o condiviso. Non ci sono account, pubblicità né sistemi di tracciamento.</p>
-        <p>Il token di GitHub resta salvato solo sul dispositivo e serve unicamente a leggere e scrivere il file dei tuoi dati.</p>
-        <p className="text-[var(--dim)]">Per cancellare tutto basta eliminare i dati del sito dal browser e, se l'hai creata, la repo dei dati su GitHub.</p>
+    <div>
+      <div className="card px-6 pb-6 pt-7 text-center">
+        <span className="settings-icon mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white" aria-hidden>
+          <ShieldCheck size={28} />
+        </span>
+        <h2 className="mt-4 text-[22px] font-bold">I tuoi dati restano tuoi</h2>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[var(--dim)]">Wallet è pensata per funzionare senza raccogliere nulla su di te.</p>
       </div>
+      <ul className="card mt-4 overflow-hidden">
+        {PRIVACY.map(([icon, title, text], i) => (
+          <li key={title} className={`flex gap-3.5 px-4 py-4 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+            <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>{icon}</span>
+            <span className="min-w-0">
+              <span className="block text-[16px] font-semibold">{title}</span>
+              <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
