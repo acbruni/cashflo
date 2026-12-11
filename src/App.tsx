@@ -71,9 +71,11 @@ export function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  const accountCount = activeBankAccounts(ledger).length;
+  const pageTitle = tab === "conto" && accountCount > 1 ? "Conti" : PAGE[tab].title;
   useEffect(() => {
-    document.title = tab === "conto" && !sub ? "Wallet" : `${sub ? settingsTitle(sub) : PAGE[tab].title} · Wallet`;
-  }, [tab, sub]);
+    document.title = tab === "conto" && !sub ? "Wallet" : `${sub ? settingsTitle(sub) : pageTitle} · Wallet`;
+  }, [tab, sub, pageTitle]);
 
   const go = useCallback((t: string) => {
     if (`#/${t}` === location.hash) return window.scrollTo({ top: 0, behavior: "smooth" });
@@ -354,7 +356,7 @@ export function App() {
               </a>
             )}
             <h1 className="font-display text-[30px] font-bold leading-tight tracking-tight">
-              {sub ? settingsTitle(sub) : PAGE[tab].title}
+              {sub ? settingsTitle(sub) : pageTitle}
             </h1>
           </div>
         </div>
