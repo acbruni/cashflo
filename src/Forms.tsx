@@ -245,7 +245,7 @@ export function TransferForm({
   const [note, setNote] = useState(editing?.note ?? "");
   const [error, setError] = useState("");
   const cents = parseAmountToCents(amount);
-  const color = "var(--cash)";
+  const color = "var(--accent)";
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (cents === null) return setError("Inserisci un importo valido, per esempio 50.");
@@ -265,8 +265,8 @@ export function TransferForm({
           value={direction}
           onChange={setDirection}
           options={[
-            { value: "prelievo", label: "Prelievo", activeBg: "var(--cash)", activeFg: "var(--on-cash)" },
-            { value: "versamento", label: "Versamento", activeBg: "var(--cash)", activeFg: "var(--on-cash)" },
+            { value: "prelievo", label: "Prelievo", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
+            { value: "versamento", label: "Versamento", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
           ]}
         />
         <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(""); }} color={color} label="Importo in euro" />

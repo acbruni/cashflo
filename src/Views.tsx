@@ -77,9 +77,9 @@ function EyeButton({ hidden, setHidden }: { hidden: boolean; setHidden: ViewProp
   );
 }
 
-function Hero({ label, cents, hidden, setHidden, children, tone = "accent" }: { label: string; cents: number; hidden: boolean; setHidden: ViewProps["setHidden"]; children?: ReactNode; tone?: "accent" | "cash" }) {
+function Hero({ label, cents, hidden, setHidden, children }: { label: string; cents: number; hidden: boolean; setHidden: ViewProps["setHidden"]; children?: ReactNode }) {
   return (
-    <section aria-label={label} className={`card hero ${tone === "cash" ? "hero-cash" : ""} overflow-hidden p-5`}>
+    <section aria-label={label} className="card hero overflow-hidden p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-[var(--dim)]">{label}</p>
@@ -97,9 +97,9 @@ function Hero({ label, cents, hidden, setHidden, children, tone = "accent" }: { 
   );
 }
 
-function Stat({ label, cents, hidden, tone, icon }: { label: string; cents: number; hidden: boolean; tone: "in" | "out" | "neutral" | "cash"; icon: ReactNode }) {
-  const bg = tone === "in" ? "var(--accent-soft)" : tone === "out" ? "var(--expense-soft)" : tone === "cash" ? "var(--cash-soft)" : "var(--surface-alt)";
-  const fg = tone === "in" ? "var(--accent)" : tone === "out" ? "var(--expense)" : tone === "cash" ? "var(--cash)" : "var(--dim)";
+function Stat({ label, cents, hidden, tone, icon }: { label: string; cents: number; hidden: boolean; tone: "in" | "out" | "neutral"; icon: ReactNode }) {
+  const bg = tone === "in" ? "var(--accent-soft)" : tone === "out" ? "var(--expense-soft)" : "var(--surface-alt)";
+  const fg = tone === "in" ? "var(--accent)" : tone === "out" ? "var(--expense)" : "var(--dim)";
   return (
     <div className="stat min-w-0 rounded-2xl px-3 py-2.5" style={{ background: bg }}>
       <p className="flex items-center gap-1 truncate text-xs font-medium" style={{ color: fg }}>{icon} {label}</p>
@@ -120,12 +120,12 @@ function CardTitle({ icon, title, action }: { icon: ReactNode; title: string; ac
   );
 }
 
-function AddCard({ title, subtitle, onClick, tone = "accent" }: { title: string; subtitle: string; onClick: () => void; tone?: "accent" | "cash" }) {
+function AddCard({ title, subtitle, onClick }: { title: string; subtitle: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="card add-card mb-6 flex w-full items-center gap-3 px-4 py-3.5 text-left">
       <span
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm"
-        style={{ background: tone === "cash" ? "var(--cash)" : "var(--accent)", color: tone === "cash" ? "var(--on-cash)" : "var(--on-accent)" }}
+        style={{ background: "var(--accent)", color: "var(--on-accent)" }}
       >
         <Plus size={21} aria-hidden />
       </span>
@@ -138,9 +138,9 @@ function AddCard({ title, subtitle, onClick, tone = "accent" }: { title: string;
   );
 }
 
-export function Fab({ label, onClick, tone = "accent" }: { label: string; onClick: () => void; tone?: "accent" | "cash" }) {
+export function Fab({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`m3-fab ${tone === "cash" ? "m3-fab-cash" : ""}`} aria-label={label}>
+    <button type="button" onClick={onClick} className="m3-fab" aria-label={label}>
       <Plus size={22} aria-hidden />
       <span>{label}</span>
     </button>
@@ -309,10 +309,10 @@ export function CashView(p: ViewProps) {
     <PageLayout
       side={
         <>
-          <Hero label="Contanti nel portafoglio" cents={balance} hidden={hidden} setHidden={p.setHidden} tone="cash">
+          <Hero label="Contanti nel portafoglio" cents={balance} hidden={hidden} setHidden={p.setHidden}>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <Stat label={`Spesi · ${m}`} cents={month.spent} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
-              <Stat label={`Prelevati · ${m}`} cents={month.withdrawn} hidden={hidden} tone="cash" icon={<ArrowDownToLine size={14} aria-hidden />} />
+              <Stat label={`Prelevati · ${m}`} cents={month.withdrawn} hidden={hidden} tone="neutral" icon={<ArrowDownToLine size={14} aria-hidden />} />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => p.onTransfer("prelievo")} className="btn justify-center !py-2.5">
@@ -338,7 +338,7 @@ export function CashView(p: ViewProps) {
         <>
           <ChartCard ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} title="Andamento dei contanti" />
           <div className="pt-2">
-            <AddCard title="Spesa in contanti" subtitle="Registra un pagamento in contanti" onClick={() => p.onAdd("spesa", "contanti")} tone="cash" />
+            <AddCard title="Aggiungi movimento" subtitle="Entrata o uscita in contanti" onClick={() => p.onAdd("spesa", "contanti")} />
             <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="Nessun movimento in contanti. Registra un prelievo o una spesa per iniziare." />
           </div>
         </>
@@ -364,7 +364,7 @@ function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boo
   const [open, setOpen] = useState(false);
   const left = s.limit - s.spent;
   const over = left < 0;
-  const color = s.state === "sforato" ? "var(--expense)" : s.state === "attenzione" ? "var(--warn)" : "var(--accent)";
+  const color = s.state === "sforato" ? "var(--expense)" : s.state === "attenzione" ? "var(--expense)" : "var(--accent)";
   const ended = s.phase === "concluso";
   return (
     <li className="card overflow-hidden">

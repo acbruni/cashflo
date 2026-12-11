@@ -249,13 +249,13 @@ export function App() {
     tab === "budget"
       ? budgets.length > 0 ? <Fab label="Nuovo budget" onClick={() => setModal({ type: "budget", editing: null })} /> : null
       : tab === "contanti"
-        ? <Fab label="Spesa in contanti" tone="cash" onClick={() => openAdd("spesa", "contanti")} />
+        ? <Fab label="Nuovo movimento" onClick={() => openAdd("spesa", "contanti")} />
         : <Fab label="Nuovo movimento" onClick={() => openAdd("spesa", "conto")} />;
 
   return (
     <div className="app min-h-[100lvh] text-[var(--text)]">
-      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
-      <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
+      <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] lg:h-[calc(env(safe-area-inset-top)+4.25rem)]" aria-hidden />
+      <header className="topbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] hidden items-center gap-2 lg:flex rounded-full py-1.5 pl-2 pr-1.5 lg:mx-auto lg:max-w-6xl">
         <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} className="brand flex min-w-0 shrink-0 items-center gap-2.5 rounded-full pr-2">
           <picture className="shrink-0">
             <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
@@ -263,8 +263,7 @@ export function App() {
           </picture>
           <span className="font-display brand-name truncate text-xl font-semibold">Cashflo</span>
         </a>
-        <span className="flex-1 lg:hidden" />
-        <nav aria-label="Sezioni" className="top-nav mx-auto hidden items-center gap-1 lg:flex">
+                <nav aria-label="Sezioni" className="top-nav mx-auto hidden items-center gap-1 lg:flex">
           {TABS.map((t) => (
             <a
               key={t.id}
@@ -282,9 +281,6 @@ export function App() {
           <span className="flex-1 text-left">Cerca movimenti</span>
           <kbd>/</kbd>
         </button>
-        <button type="button" aria-label="Cerca" onClick={() => setSearchOpen(true)} className="icon-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)] lg:hidden">
-          <Search size={17} aria-hidden />
-        </button>
         <button
           type="button"
           onClick={onSync}
@@ -300,9 +296,16 @@ export function App() {
         </button>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-4 lg:px-8 lg:pb-12">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1rem)] lg:px-8 lg:pb-12 lg:pt-4">
         <div className="page-head mb-4 flex items-end justify-between gap-3 px-1">
           <div className="min-w-0">
+            <p className="page-brand mb-2 flex items-center gap-2 lg:hidden">
+              <picture className="shrink-0">
+                <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
+                <img src="./logo.png" alt="" className="h-8 w-8 rounded-full shadow-sm" />
+              </picture>
+              <span className="font-display text-lg font-semibold">Cashflo</span>
+            </p>
             <h1 className="font-display text-[32px] font-semibold leading-tight">{PAGE[tab].title}</h1>
             <p className="text-sm text-[var(--dim)]">{PAGE[tab].subtitle}</p>
           </div>
@@ -332,20 +335,33 @@ export function App() {
 
       {fab}
 
-      <nav aria-label="Sezioni" className="tabbar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="tabbar-inner">
-          {TABS.map((t) => (
-            <a
-              key={t.id}
-              href={`#/${t.id}`}
-              onClick={(e) => { e.preventDefault(); haptic(6); go(t.id); }}
-              aria-current={tab === t.id ? "page" : undefined}
-              className="tab-item"
-            >
-              <span className="tab-icon">{t.icon(22)}</span>
-              <span className="tab-label">{t.label}</span>
-            </a>
-          ))}
+      <nav aria-label="Menu" className="tabbar fixed inset-x-0 bottom-0 z-40 lg:hidden">
+        <div className="tabbar-row">
+          <div className="tabbar-inner">
+            {TABS.map((t) => (
+              <a
+                key={t.id}
+                href={`#/${t.id}`}
+                onClick={(e) => { e.preventDefault(); haptic(6); go(t.id); }}
+                aria-current={tab === t.id ? "page" : undefined}
+                className="tab-item"
+              >
+                <span className="tab-icon">{t.icon(22)}</span>
+                <span className="tab-label">{t.label}</span>
+              </a>
+            ))}
+          </div>
+          <div className="tabbar-inner tabbar-actions">
+            <button type="button" aria-label="Cerca" onClick={() => setSearchOpen(true)} className="tab-action">
+              <span className="tab-icon"><Search size={21} aria-hidden /></span>
+            </button>
+            <button type="button" aria-label={sync.text} onClick={onSync} className="tab-action" style={{ color: sync.color }}>
+              <span className="tab-icon">{sync.icon}</span>
+            </button>
+            <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="tab-action">
+              <span className="tab-icon"><Settings size={21} aria-hidden /></span>
+            </button>
+          </div>
         </div>
       </nav>
 

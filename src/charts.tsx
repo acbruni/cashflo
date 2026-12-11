@@ -165,7 +165,7 @@ export function ChartCard({
   const delta = daily.todayValue - daily.startValue;
   const up = delta >= 0;
   const trendColor = hidden ? "var(--dim)" : up ? "var(--accent)" : "var(--expense)";
-  const forecastColor = hidden ? "var(--dim)" : daily.forecastEnd < 0 ? "var(--expense)" : "var(--warn)";
+  const forecastColor = hidden ? "var(--dim)" : daily.forecastEnd < 0 ? "var(--expense)" : "var(--accent)";
   const hovered = hoverSaldo !== null ? daily.points[hoverSaldo] : undefined;
   const hoveredValue = hovered ? (hovered.saldo ?? hovered.prev) : undefined;
   const hoveredFuture = !!hovered && hovered.saldo === undefined;
