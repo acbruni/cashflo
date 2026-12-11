@@ -48,7 +48,7 @@ export const DEFAULT_ACCOUNT_ID = "conto-1";
 
 export const defaultBankAccount = (initialBalanceCents = 0, updatedAt = 0): BankAccount => ({
   id: DEFAULT_ACCOUNT_ID,
-  name: "Conto 1",
+  name: "Conto",
   initialBalanceCents,
   initialBalanceUpdatedAt: updatedAt,
   createdAt: 0,
@@ -87,6 +87,7 @@ export const accountIdOf = (x: { account?: Account; accountId?: string }): strin
 export function activeBankAccounts(l: Ledger): BankAccount[] {
   const list = (l.accounts ?? [])
     .filter((a) => !a.deleted)
+    .map((a) => (a.id === DEFAULT_ACCOUNT_ID && a.name === "Conto 1" ? { ...a, name: "Conto" } : a))
     .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   return list.length > 0 ? list : [defaultBankAccount(l.initialBalanceCents, l.initialBalanceUpdatedAt)];
 }

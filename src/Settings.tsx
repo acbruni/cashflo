@@ -522,7 +522,7 @@ function AccountPage({
         maxLength={40}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={suggestedName ?? "Conto 1"}
+        placeholder={suggestedName ?? "Conto"}
         className="field mt-2 w-full text-center"
       />
       <label className="mt-5 block text-center text-sm text-[var(--dim)]" htmlFor="saldo-iniziale-conto">
@@ -538,7 +538,7 @@ function AccountPage({
             setMsg("");
           }}
           placeholder="0,00"
-          className="font-display min-w-0 max-w-full bg-transparent text-right text-[44px] font-bold outline-none"
+          className="font-display min-w-0 max-w-full bg-transparent text-center text-[44px] font-bold outline-none"
           style={{ width: `${Math.max(4, value.length) + 0.5}ch` }}
         />
         <span className="font-display text-[32px] font-bold">€</span>
@@ -599,7 +599,7 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
           inputMode="decimal"
           value={value}
           onChange={(e) => { setValue(e.target.value); setMsg(""); }}
-          className="font-display min-w-0 max-w-full bg-transparent text-right text-[44px] font-bold outline-none"
+          className="font-display min-w-0 max-w-full bg-transparent text-center text-[44px] font-bold outline-none"
           style={{ width: `${Math.max(4, value.length) + 0.5}ch` }}
         />
         <span className="font-display text-[32px] font-bold">€</span>
