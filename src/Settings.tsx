@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 import {
+  ArrowLeftRight,
   Banknote,
+  CalendarClock,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -19,10 +21,12 @@ import {
   Keyboard,
   KeyRound,
   Landmark,
+  Pencil,
   LogOut,
   QrCode,
   RefreshCw,
   Repeat,
+  Rocket,
   Search,
   ShieldCheck,
   Smartphone,
@@ -260,7 +264,13 @@ export function SettingsView({
             <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
             <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/wallet" />
           </Group>
-          <p className="mt-8 text-center text-[12px] text-[var(--dim)]">Wallet · open source</p>
+          <p className="mt-8 flex items-baseline justify-center gap-2 text-[13px] text-[var(--dim)]">
+            <span className="font-semibold">Wallet</span>
+            <span aria-hidden>·</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">Open Source</span>
+            <span aria-hidden>·</span>
+            <a href="https://github.com/acbruni" target="_blank" rel="noreferrer" className="text-[11px] lowercase">acbruni</a>
+          </p>
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
@@ -320,15 +330,148 @@ function PrivacyPage() {
   );
 }
 
-const HELP: [ReactNode, string, string][] = [
-  [<Landmark size={17} />, "Conto", "Registra entrate e uscite con Aggiungi movimento."],
-  [<Repeat size={17} />, "Abbonamenti", "Netflix, affitto, palestra: aggiungili una volta con + e si registrano da soli. Se ne elimini uno, spariscono anche tutti i movimenti che ha registrato."],
-  [<Banknote size={17} />, "Contanti", "Segna i contanti che ricevi e quelli che spendi, separati dal conto."],
-  [<History size={17} />, "Storico", "Tocca un anno e poi un mese. Tocca un movimento per modificarlo o eliminarlo: l'eliminazione vale ovunque."],
-  [<EyeOff size={17} />, "Nascondi gli importi", "Tocca l'occhio per mostrare o nascondere le cifre."],
-  [<Cloud size={17} />, "Su tutti i dispositivi", "Collega GitHub da Account GitHub per ritrovare gli stessi dati ovunque."],
-  [<Keyboard size={17} />, "Sul computer", "1 e 2 cambiano sezione, N aggiunge un movimento, / cerca, H nasconde gli importi."],
+type HelpItem = { icon: ReactNode; title: string; text: string; steps?: string[] };
+const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
+  {
+    title: "Primi passi",
+    items: [
+      {
+        icon: <Rocket size={17} />,
+        title: "Imposta i saldi di partenza",
+        text: "Wallet calcola i saldi partendo da una cifra iniziale. Impostala una volta e da lì in poi ogni movimento la aggiorna.",
+        steps: ["Apri Impostazioni › Saldi iniziali.", "Tocca Conto e scrivi quanto hai oggi sul conto.", "Tocca Contanti e scrivi quanti contanti hai nel portafoglio."],
+      },
+      {
+        icon: <Smartphone size={17} />,
+        title: "Installa l'app",
+        text: "Wallet funziona nel browser, ma aggiunta alla schermata Home si apre a tutto schermo come un'app vera.",
+        steps: ["iPhone e iPad: in Safari tocca Condividi › Aggiungi alla schermata Home.", "Android: in Chrome apri il menu › Installa app.", "Mac: in Safari scegli File › Aggiungi al Dock."],
+      },
+    ],
+  },
+  {
+    title: "Conto",
+    items: [
+      {
+        icon: <Landmark size={17} />,
+        title: "Aggiungere un movimento",
+        text: "Ogni entrata o uscita del conto si registra in pochi secondi.",
+        steps: ["Tocca Aggiungi movimento.", "Scegli Uscita o Entrata e scrivi l'importo.", "Scegli la categoria (o creane una nuova), la data ed eventualmente una nota.", "Tocca Aggiungi."],
+      },
+      {
+        icon: <CalendarClock size={17} />,
+        title: "Saldo previsto",
+        text: "Sotto il saldo trovi quanto avrai a fine mese, considerando i movimenti con data futura e gli abbonamenti ancora da addebitare.",
+      },
+    ],
+  },
+  {
+    title: "Abbonamenti",
+    items: [
+      {
+        icon: <Repeat size={17} />,
+        title: "Aggiungere un abbonamento",
+        text: "Netflix, affitto, palestra, telefono: le uscite fisse si inseriscono una volta sola e Wallet le registra da solo a ogni scadenza.",
+        steps: ["Nel Conto tocca + accanto ad Abbonamenti.", "Scrivi nome e importo, scegli la categoria.", "Scegli se si ripete ogni mese o ogni anno e la data del primo addebito."],
+      },
+      {
+        icon: <Pencil size={17} />,
+        title: "Modificare o eliminare",
+        text: "Tocca un abbonamento nella lista. Le modifiche valgono per gli addebiti da oggi in poi. Con Elimina abbonamento spariscono anche tutti i movimenti che aveva registrato, ovunque compaiano.",
+      },
+    ],
+  },
+  {
+    title: "Contanti",
+    items: [
+      {
+        icon: <Banknote size={17} />,
+        title: "Tenere traccia dei contanti",
+        text: "I contanti hanno un saldo separato dal conto. Registra quando ne ricevi e quando ne spendi: in alto vedi quanti ne hai, le entrate e le uscite del mese e, sotto, in cosa li hai spesi divisi per categoria.",
+      },
+      {
+        icon: <ArrowLeftRight size={17} />,
+        title: "Conto o contanti",
+        text: "In ogni movimento la riga Pagato con (o Ricevuto su) indica se riguarda il conto o i contanti. Puoi cambiarla in qualsiasi momento modificando il movimento.",
+      },
+    ],
+  },
+  {
+    title: "Storico e ricerca",
+    items: [
+      {
+        icon: <History size={17} />,
+        title: "Consultare lo storico",
+        text: "In fondo a Conto e Contanti trovi lo storico diviso per anni. Tocca un anno per vedere i mesi e un mese per vedere i suoi movimenti, la ripartizione delle uscite per categoria e i filtri Entrate e Uscite.",
+      },
+      {
+        icon: <Trash2 size={17} />,
+        title: "Modificare o eliminare un movimento",
+        text: "Tocca un movimento nello storico per vedere Modifica ed Elimina. L'eliminazione vale ovunque: il movimento sparisce dallo storico e dai saldi. Se il movimento viene da un abbonamento puoi eliminare solo quello o l'abbonamento intero.",
+      },
+      {
+        icon: <Search size={17} />,
+        title: "Cercare",
+        text: "Impostazioni › Cerca movimenti trova qualsiasi movimento per categoria, nota o data, in tutti gli anni, e mostra il totale dei risultati.",
+      },
+    ],
+  },
+  {
+    title: "Dati e dispositivi",
+    items: [
+      {
+        icon: <Cloud size={17} />,
+        title: "Sincronizzare con GitHub",
+        text: "Collegando una tua repository privata di GitHub ritrovi gli stessi dati su telefono, tablet e computer. La sincronizzazione parte da sola all'apertura e ogni pochi minuti; puoi forzarla da Sincronizza ora.",
+        steps: ["Apri Impostazioni › Account GitHub.", "Segui i passaggi per creare la repository privata e il token.", "Per un altro dispositivo usa il codice QR nella stessa pagina."],
+      },
+      {
+        icon: <Download size={17} />,
+        title: "Backup ed esportazione",
+        text: "Da Impostazioni › Dati puoi esportare i movimenti in CSV (per Excel o Numbers), salvare un backup completo e reimportarlo quando vuoi. L'importazione aggiunge i movimenti a quelli già presenti.",
+      },
+      {
+        icon: <EyeOff size={17} />,
+        title: "Nascondere gli importi",
+        text: "Tocca l'occhio accanto al saldo per nascondere o mostrare tutte le cifre, utile quando usi l'app in pubblico.",
+      },
+      {
+        icon: <Keyboard size={17} />,
+        title: "Scorciatoie sul computer",
+        text: "1 e 2 aprono Conto e Contanti, N aggiunge un movimento, / apre la ricerca, H nasconde o mostra gli importi.",
+      },
+    ],
+  },
 ];
+
+function HelpSection({ title, items }: { title: string; items: HelpItem[] }) {
+  return (
+    <section className="mt-7">
+      <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">{title}</h3>
+      <ul className="card overflow-hidden">
+        {items.map((it, i) => (
+          <li key={it.title} className={`flex gap-3.5 px-4 py-4 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+            <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>{it.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold">{it.title}</span>
+              <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{it.text}</span>
+              {it.steps && (
+                <ol className="mt-2.5 space-y-1.5">
+                  {it.steps.map((st, n) => (
+                    <li key={n} className="flex gap-2.5 text-[15px] leading-snug">
+                      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">{n + 1}</span>
+                      <span>{st}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function InfoList({ items }: { items: [ReactNode, string, string][] }) {
   return (
@@ -359,8 +502,8 @@ function InfoHeader({ icon, title, text }: { icon: ReactNode; title: string; tex
 function HelpPage() {
   return (
     <div>
-      <InfoHeader icon={<CircleHelp size={28} />} title="Wallet in un minuto" text="Tutto quello che serve per iniziare, in poche righe." />
-      <InfoList items={HELP} />
+      <InfoHeader icon={<CircleHelp size={28} />} title="Come si usa Wallet" text="Una guida completa, sezione per sezione, per tenere sotto controllo conto, contanti e abbonamenti." />
+      {HELP_SECTIONS.map((sec) => <HelpSection key={sec.title} title={sec.title} items={sec.items} />)}
     </div>
   );
 }
