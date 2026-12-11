@@ -461,9 +461,7 @@ export function App() {
           <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
             <Settings size={17} aria-hidden />
           </button>
-          <button type="button" onClick={() => openAdd("spesa")} title="Nuova voce ( N )" className="btn-primary hidden !h-9 !py-0 lg:flex">
-            <Plus size={17} aria-hidden /> Nuova voce
-          </button>
+          
         </div>
       </header>
 
@@ -476,23 +474,20 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-32 pt-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-8 lg:px-8 lg:pb-12">
+      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-12 pt-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-8 lg:px-8 lg:pb-12">
         <div className="space-y-4 lg:sticky lg:top-[calc(env(safe-area-inset-top)+4.5rem)] lg:self-start">
           {hero}
           <ChartCard rows={rows} initialCents={ledger.initialBalanceCents} hidden={hidden} monthKey={monthKey} />
           <p className="hidden px-1 text-xs text-[var(--dim)] lg:block">Scorciatoie: <kbd>N</kbd> nuova voce · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra/nascondi importi</p>
         </div>
-        <div className="min-w-0">{storico}</div>
-      </main>
-
-      <div className="bottombar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="mx-auto w-full max-w-md px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-in w-full">
+        <div className="min-w-0">
+          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-in mb-6 w-full">
             <span className="fab-icon"><Plus size={20} aria-hidden /></span>
             Nuova voce
           </button>
+          {storico}
         </div>
-      </div>
+      </main>
 
       {searchOpen && (
         <div className="sheet-backdrop fixed inset-0 z-50 flex justify-center sm:items-start sm:p-6 sm:pt-[10vh]" role="dialog" aria-modal="true" aria-label="Cerca" onMouseDown={(e) => e.target === e.currentTarget && (setSearchOpen(false), setQuery(""))}>
