@@ -56,6 +56,7 @@ export function Sheet({
   wide?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const suppressBackdropUntil = useRef(0);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   center = center && !isAndroid;
@@ -90,10 +91,18 @@ export function Sheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && Date.now() > suppressBackdropUntil.current && onClose()}
     >
       <div
         ref={panel}
+        onChangeCapture={(e) => {
+          const el = e.target as HTMLElement;
+          if (el.tagName === "SELECT" || (el as HTMLInputElement).type === "date") suppressBackdropUntil.current = Date.now() + 1500;
+        }}
+        onBlurCapture={(e) => {
+          const el = e.target as HTMLElement;
+          if (el.tagName === "SELECT" || el.tagName === "INPUT") suppressBackdropUntil.current = Date.now() + 1500;
+        }}
         className={`sheet-panel box-border flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden bg-[var(--surface)] text-[var(--text)] shadow-2xl ${center ? "max-w-md rounded-[28px]" : `rounded-t-[22px] sm:rounded-[22px] ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}`}
       >
         {!center && <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border)] sm:hidden" aria-hidden />}
