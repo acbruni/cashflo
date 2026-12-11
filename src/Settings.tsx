@@ -255,7 +255,7 @@ export function SettingsView({
           <Group title="Informazioni">
             <Row icon={<CircleHelp size={17} />} label="Come si usa" onClick={() => setPage("aiuto")} />
             <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
-            <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/cashflo" />
+            <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/wallet" />
           </Group>
           <p className="mt-8 text-center text-[12px] text-[var(--dim)]">Wallet · open source</p>
         </div>
@@ -457,7 +457,7 @@ function SyncSection({
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
           Se non ce l'hai, crea la{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "wallet-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             repo privata dei dati
           </a>{" "}
           (lascia <i>Private</i> e attiva <i>Add README</i>).
@@ -469,7 +469,7 @@ function SyncSection({
           </a>
           .
         </li>
-        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "cashflo-dati"}</b>.</li>
+        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "wallet-dati"}</b>.</li>
         <li>In «Permissions › Repository permissions» imposta <b>Contents: Read and write</b>.</li>
         <li>Premi <i>Generate token</i>, copia il token con l'icona di copia e incollalo qui sotto.</li>
       </ol>

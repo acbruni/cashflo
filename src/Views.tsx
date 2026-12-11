@@ -15,6 +15,7 @@ import {
   Plus,
   Repeat,
   Target,
+  Trash2,
 } from "lucide-react";
 import {
   balanceAt,
@@ -50,6 +51,7 @@ export type ViewProps = {
   onTransfer: (dir: "prelievo" | "versamento") => void;
   onBudget: (b: Budget | null) => void;
   onAddTo: (category: string) => void;
+  onDeleteBudget: (b: Budget, txIds: string[]) => void;
   onSettings: () => void;
 };
 
@@ -341,8 +343,9 @@ export function CashView(p: ViewProps) {
   );
 }
 
-function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boolean; onEdit: () => void; onAdd: () => void }) {
+function BudgetCard({ s, hidden, onEdit, onAdd, onDelete }: { s: BudgetStatus; hidden: boolean; onEdit: () => void; onAdd: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const left = s.limit - s.spent;
   const over = left < 0;
   const color = over ? "var(--expense)" : "var(--accent)";
@@ -382,14 +385,27 @@ function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boo
           ))}
         </ul>
       )}
-      <div className="grid grid-cols-2 border-t border-[var(--border)]">
-        <button type="button" onClick={onAdd} disabled={s.budget.category === ALL_EXPENSES} className="row-btn flex items-center justify-center gap-1.5 py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-40">
-          <Plus size={16} aria-hidden /> Aggiungi spesa
-        </button>
-        <button type="button" onClick={onEdit} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold">
-          <Pencil size={15} aria-hidden /> Modifica
-        </button>
-      </div>
+      {confirm ? (
+        <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
+          <span className="min-w-0 flex-1 text-sm">
+            Eliminare il budget{s.txs.length > 0 ? ` e ${s.txs.length === 1 ? "la sua spesa" : `le sue ${s.txs.length} spese`}` : ""}?
+          </span>
+          <button type="button" onClick={() => setConfirm(false)} className="btn !py-1.5 text-sm">Annulla</button>
+          <button type="button" onClick={onDelete} className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white">Elimina</button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 border-t border-[var(--border)]">
+          <button type="button" onClick={onAdd} disabled={s.budget.category === ALL_EXPENSES} className="row-btn flex items-center justify-center gap-1.5 py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-40">
+            <Plus size={16} aria-hidden /> Spesa
+          </button>
+          <button type="button" onClick={onEdit} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold">
+            <Pencil size={15} aria-hidden /> Modifica
+          </button>
+          <button type="button" onClick={() => setConfirm(true)} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold text-[var(--expense)]">
+            <Trash2 size={15} aria-hidden /> Elimina
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -416,7 +432,7 @@ export function BudgetView(p: ViewProps) {
     <div className="space-y-4">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {status.map((s) => (
-          <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} />
+          <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} onDelete={() => p.onDeleteBudget(s.budget, s.txs.map((t) => t.id))} />
         ))}
       </ul>
     </div>
