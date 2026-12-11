@@ -11,11 +11,11 @@ import {
   Eye,
   EyeOff,
   Landmark,
+  Pencil,
   Plus,
   Repeat,
   Target,
 } from "lucide-react";
-import { ChartCard } from "./charts";
 import {
   balanceAt,
   budgetStatus,
@@ -268,8 +268,7 @@ export function AccountView(p: ViewProps) {
       }
       main={
         <>
-          <ChartCard ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} forecast title="Andamento" />
-          <div className="pt-2">
+          <div>
             <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto")} />
             <HistorySection ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
           </div>
@@ -284,14 +283,18 @@ export function CashView(p: ViewProps) {
   const today = todayLocal();
   const balance = balanceAt(ledger, "contanti", today);
   const month = useMemo(() => {
-    let spent = 0;
-    let withdrawn = 0;
+    let inc = 0;
+    let exp = 0;
+    const by = new Map<string, number>();
     for (const t of liveTx(ledger)) {
-      if (!t.date.startsWith(monthKey)) continue;
-      if (t.kind === "spesa" && accountOf(t) === "contanti") spent += t.amountCents;
-      if (t.kind === "trasferimento" && accountOf(t) === "contanti") withdrawn += t.amountCents;
+      if (!t.date.startsWith(monthKey) || accountOf(t) !== "contanti" || t.kind === "trasferimento") continue;
+      if (t.kind === "entrata") inc += t.amountCents;
+      else {
+        exp += t.amountCents;
+        by.set(t.category, (by.get(t.category) ?? 0) + t.amountCents);
+      }
     }
-    return { spent, withdrawn };
+    return { inc, exp, cats: [...by.entries()].sort((a, b) => b[1] - a[1]) };
   }, [ledger, monthKey]);
   const m = monthName(monthKey).toLowerCase();
 
@@ -301,28 +304,38 @@ export function CashView(p: ViewProps) {
         <>
           <Hero label="Contanti" cents={balance} hidden={hidden} setHidden={p.setHidden}>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <Stat label={`Spesi · ${m}`} cents={month.spent} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
-              <Stat label={`Prelevati · ${m}`} cents={month.withdrawn} hidden={hidden} tone="neutral" icon={<ArrowDownToLine size={14} aria-hidden />} />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => p.onTransfer("prelievo")} className="btn justify-center !py-2.5">
-                <ArrowDownToLine size={16} aria-hidden /> Prelievo
-              </button>
-              <button type="button" onClick={() => p.onTransfer("versamento")} className="btn justify-center !py-2.5">
-                <ArrowUpFromLine size={16} aria-hidden /> Versamento
-              </button>
+              <Stat label={`Entrate · ${m}`} cents={month.inc} hidden={hidden} tone="in" icon={<ArrowUpRight size={14} aria-hidden />} />
+              <Stat label={`Uscite · ${m}`} cents={month.exp} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
             </div>
           </Hero>
+          {month.cats.length > 0 && (
+            <section aria-label="In cosa" className="card p-4">
+              <CardTitle icon={<Banknote size={17} aria-hidden />} title={`In cosa · ${m}`} />
+              <ul className="mt-3 space-y-3">
+                {month.cats.map(([cat, cents]) => {
+                  const pct = month.exp > 0 ? Math.round((cents / month.exp) * 100) : 0;
+                  return (
+                    <li key={cat}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate font-medium">{cat}</span>
+                        <span className="shrink-0 tabular-nums">{fmt(cents, hidden)}</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
+                        <div className="h-full rounded-full bg-[var(--expense)]" style={{ width: `${Math.max(pct, 3)}%`, opacity: hidden ? 0.3 : 0.85 }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </>
       }
       main={
-        <>
-          <ChartCard ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} title="Andamento" />
-          <div className="pt-2">
-            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "contanti")} />
-            <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
-          </div>
-        </>
+        <div>
+          <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "contanti")} />
+          <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
+        </div>
       }
     />
   );
@@ -335,45 +348,48 @@ function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boo
   const color = over ? "var(--expense)" : "var(--accent)";
   return (
     <li className="card overflow-hidden">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="row-btn block w-full p-4 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="row-btn block w-full px-4 pb-3 pt-4 text-left">
         <span className="flex items-baseline gap-3">
           <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{s.label}</span>
           <span className="shrink-0 text-right">
             <span className="text-[12px] text-[var(--dim)]">{over ? "sforato di " : "restano "}</span>
-            <span className="font-display text-xl font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : over ? "var(--expense)" : "var(--text)" }}>
+            <span className="font-display text-xl font-bold tabular-nums" style={{ color: hidden ? "var(--dim)" : over ? "var(--expense)" : "var(--text)" }}>
               {fmt(Math.abs(left), hidden)}
             </span>
           </span>
         </span>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
           <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(s.spent > 0 ? 3 : 0, s.ratio * 100))}%`, background: hidden ? "var(--dim)" : color, opacity: hidden ? 0.35 : 1 }} />
         </div>
-        <span className="mt-2 block text-[13px] tabular-nums text-[var(--dim)]">
-          {fmt(s.spent, hidden)} di {fmt(s.limit, hidden)}
+        <span className="mt-2 flex items-center justify-between text-[13px] tabular-nums text-[var(--dim)]">
+          <span>{fmt(s.spent, hidden)} di {fmt(s.limit, hidden)}</span>
+          {s.txs.length > 0 && (
+            <span className="flex items-center gap-0.5">
+              {s.txs.length} {s.txs.length === 1 ? "spesa" : "spese"}
+              <ChevronRight size={15} aria-hidden className="transition-transform" style={open ? { transform: "rotate(90deg)" } : undefined} />
+            </span>
+          )}
         </span>
       </button>
-      {open && (
-        <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
-          {s.txs.length > 0 && (
-            <ul className="mb-3 space-y-1.5">
-              {s.txs.slice(0, 8).map((t) => (
-                <li key={t.id} className="flex items-center gap-3 text-sm">
-                  <span className="w-14 shrink-0 tabular-nums text-[var(--dim)]">{shortDate(t.date)}</span>
-                  <span className="min-w-0 flex-1 truncate">{t.note || t.category}</span>
-                  <span className="shrink-0 tabular-nums">{fmt(t.amountCents, hidden)}</span>
-                </li>
-              ))}
-              {s.txs.length > 8 && <li className="text-xs text-[var(--dim)]">+{s.txs.length - 8}</li>}
-            </ul>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {s.budget.category !== ALL_EXPENSES && (
-              <button type="button" onClick={onAdd} className="btn"><Plus size={15} aria-hidden /> Spesa</button>
-            )}
-            <button type="button" onClick={onEdit} className="btn">Modifica</button>
-          </div>
-        </div>
+      {open && s.txs.length > 0 && (
+        <ul className="space-y-1.5 border-t border-[var(--border)] px-4 py-3">
+          {s.txs.slice(0, 10).map((t) => (
+            <li key={t.id} className="flex items-center gap-3 text-sm">
+              <span className="w-14 shrink-0 tabular-nums text-[var(--dim)]">{shortDate(t.date)}</span>
+              <span className="min-w-0 flex-1 truncate">{t.note || t.category}</span>
+              <span className="shrink-0 tabular-nums">{fmt(t.amountCents, hidden)}</span>
+            </li>
+          ))}
+        </ul>
       )}
+      <div className="grid grid-cols-2 border-t border-[var(--border)]">
+        <button type="button" onClick={onAdd} disabled={s.budget.category === ALL_EXPENSES} className="row-btn flex items-center justify-center gap-1.5 py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-40">
+          <Plus size={16} aria-hidden /> Aggiungi spesa
+        </button>
+        <button type="button" onClick={onEdit} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold">
+          <Pencil size={15} aria-hidden /> Modifica
+        </button>
+      </div>
     </li>
   );
 }
@@ -398,11 +414,6 @@ export function BudgetView(p: ViewProps) {
 
   return (
     <div className="space-y-4">
-      <div className="add-inline flex justify-end">
-        <button type="button" onClick={() => p.onBudget(null)} className="btn-primary">
-          <Plus size={18} aria-hidden /> Nuovo budget
-        </button>
-      </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {status.map((s) => (
           <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} />
