@@ -1,26 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Cloud, CloudOff, LoaderCircle, Search, Settings, TriangleAlert, X } from "lucide-react";
+import { ChevronLeft, Cloud, CloudOff, LoaderCircle, Search, Settings, TriangleAlert } from "lucide-react";
 import { BudgetForm, RuleForm, TransferForm, type BudgetDraft, type RuleDraft, type TransferDraft } from "./Forms";
 import { liveBudgets, liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
 import { accountOf, ALL_EXPENSES, todayLocal, uid, type Account, type Budget, type Ledger, type MoneyKind, type Rule, type Tx } from "./ledger";
 import { haptic } from "./platform";
-import { SettingsSheet } from "./Settings";
+import { SETTINGS_TITLE, SettingsView, type SettingsPage } from "./Settings";
 import { DEFAULT_CATEGORIES, TxForm, type TxDraft } from "./TxForm";
 import { fmtSigned, Sheet } from "./ui";
 import { useLedger, type SyncStatus } from "./useLedger";
 import { AccountView, BudgetView, CashView, Fab, TABS, type Tab, type ViewProps } from "./Views";
 
-const PAGE: Record<Tab, { title: string }> = {
+type Section = Tab | "impostazioni";
+type Route = { tab: Section; sub: SettingsPage };
+
+const PAGE: Record<Section, { title: string }> = {
   conto: { title: "Conto" },
   contanti: { title: "Contanti" },
   budget: { title: "Budget" },
+  impostazioni: { title: "Impostazioni" },
 };
 
-const readTab = (): Tab => {
-  const h = location.hash.replace(/^#\/?/, "");
-  return TABS.find((t) => t.id === h)?.id ?? "conto";
+const readRoute = (): Route => {
+  const [head = "", sub = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  if (head === "impostazioni") return { tab: "impostazioni", sub: (sub in SETTINGS_TITLE ? sub : null) as SettingsPage };
+  return { tab: TABS.find((t) => t.id === head)?.id ?? "conto", sub: null };
 };
+const readTab = () => readRoute().tab;
 
 function syncInfo(status: SyncStatus) {
   return {
@@ -41,11 +47,10 @@ type Modal =
 
 export function App() {
   const { ledger, update, config, setConfig, status, syncNow, monthKey } = useLedger();
-  const [tab, setTab] = useState<Tab>(readTab);
+  const [route, setRoute] = useState<Route>(readRoute);
+  const { tab, sub } = route;
   const [hidden, setHidden] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -58,16 +63,16 @@ export function App() {
   });
 
   useEffect(() => {
-    const onHash = () => setTab(readTab());
+    const onHash = () => setRoute(readRoute());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    document.title = tab === "conto" ? "Cashflo" : `${PAGE[tab].title} · Cashflo`;
-  }, [tab]);
+    document.title = tab === "conto" && !sub ? "Wallet" : `${sub ? SETTINGS_TITLE[sub] : PAGE[tab].title} · Wallet`;
+  }, [tab, sub]);
 
-  const go = useCallback((t: Tab) => {
-    if (t === readTab()) return window.scrollTo({ top: 0, behavior: "smooth" });
+  const go = useCallback((t: string) => {
+    if (`#/${t}` === location.hash) return window.scrollTo({ top: 0, behavior: "smooth" });
     location.hash = `/${t}`;
     window.scrollTo({ top: 0 });
   }, []);
@@ -75,7 +80,7 @@ export function App() {
   const closeWelcome = (openSettings: boolean) => {
     try { localStorage.setItem("ees.welcome", "1"); } catch {}
     setWelcome(false);
-    if (openSettings) setSettingsOpen(true);
+    if (openSettings) go("impostazioni/github");
   };
 
   const rows = useMemo(() => liveTx(ledger), [ledger]);
@@ -103,7 +108,7 @@ export function App() {
       const k = e.key.toLowerCase();
       if (k === "n") { e.preventDefault(); openAdd("spesa"); }
       else if (k === "e") { e.preventDefault(); openAdd("entrata"); }
-      else if (k === "/") { e.preventDefault(); setSearchOpen(true); }
+      else if (k === "/") { e.preventDefault(); go("impostazioni/cerca"); }
       else if (k === "h") setHidden((v) => !v);
       else if (["1", "2", "3"].includes(k)) go(TABS[Number(k) - 1]!.id);
     };
@@ -229,7 +234,7 @@ export function App() {
     onTransfer: (direction) => setModal({ type: "transfer", editing: null, direction }),
     onBudget: (b) => setModal({ type: "budget", editing: b }),
     onAddTo: (category) => setModal({ type: "tx", editing: null, kind: "spesa", account: "conto", category }),
-    onSettings: () => setSettingsOpen(true),
+    onSettings: () => go("impostazioni"),
   };
 
   const searchResults = useMemo(() => {
@@ -242,11 +247,12 @@ export function App() {
   }, [rows, query]);
 
   const sync = syncInfo(status);
-  const onSync = () => (config ? void syncNow() : setSettingsOpen(true));
-  const closeSearch = () => { setSearchOpen(false); setQuery(""); setOpenRow(null); };
+  const onSync = () => (config ? void syncNow() : go("impostazioni/github"));
   const budgets = liveBudgets(ledger);
   const fab =
-    tab === "budget"
+    tab === "impostazioni"
+      ? null
+      : tab === "budget"
       ? budgets.length > 0 ? <Fab label="Nuovo budget" onClick={() => setModal({ type: "budget", editing: null })} /> : null
       : tab === "contanti"
         ? <Fab label="Nuovo movimento" onClick={() => openAdd("spesa", "contanti")} />
@@ -261,7 +267,7 @@ export function App() {
             <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
             <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
           </picture>
-          <span className="font-display brand-name truncate text-xl font-semibold">Cashflo</span>
+          <span className="font-display brand-name truncate text-xl font-semibold">Wallet</span>
         </a>
                 <nav aria-label="Sezioni" className="top-nav mx-auto hidden items-center gap-1 lg:flex">
           {TABS.map((t) => (
@@ -276,7 +282,7 @@ export function App() {
             </a>
           ))}
         </nav>
-        <button type="button" onClick={() => setSearchOpen(true)} className="search-trigger hidden h-9 w-52 items-center gap-2 rounded-full px-3 text-sm text-[var(--dim)] lg:flex">
+        <button type="button" onClick={() => go("impostazioni/cerca")} className="search-trigger hidden h-9 w-52 items-center gap-2 rounded-full px-3 text-sm text-[var(--dim)] lg:flex">
           <Search size={16} aria-hidden />
           <span className="flex-1 text-left">Cerca movimenti</span>
           <kbd>/</kbd>
@@ -291,7 +297,7 @@ export function App() {
         >
           {sync.icon}
         </button>
-        <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="icon-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
+        <button type="button" aria-label="Impostazioni" aria-current={tab === "impostazioni" ? "page" : undefined} onClick={() => go("impostazioni")} className="icon-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
           <Settings size={17} aria-hidden />
         </button>
       </header>
@@ -299,20 +305,77 @@ export function App() {
       <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1rem)] lg:px-8 lg:pb-12 lg:pt-4">
         <div className="page-head mb-4 flex items-end justify-between gap-3 px-1">
           <div className="min-w-0">
+            {sub && (
+              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-[16px] text-[var(--accent)]">
+                <ChevronLeft size={20} aria-hidden /> Impostazioni
+              </a>
+            )}
             <h1 className="font-display flex items-center gap-2.5 text-[32px] font-semibold leading-tight">
-              <picture className="page-logo shrink-0 lg:hidden">
+              {!sub && <picture className="page-logo shrink-0 lg:hidden">
                 <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
                 <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
-              </picture>
-              {PAGE[tab].title}
+              </picture>}
+              {sub ? SETTINGS_TITLE[sub] : PAGE[tab].title}
             </h1>
           </div>
         </div>
 
-        <div key={tab} className="view">
+        <div key={`${tab}/${sub ?? ""}`} className="view">
                     {tab === "conto" && <AccountView {...viewProps} />}
           {tab === "contanti" && <CashView {...viewProps} />}
           {tab === "budget" && <BudgetView {...viewProps} />}
+          {tab === "impostazioni" && sub !== "cerca" && (
+            <SettingsView
+              page={sub}
+              open={(p) => go(p ? `impostazioni/${p}` : "impostazioni")}
+              ledger={ledger}
+              update={update}
+              config={config}
+              setConfig={setConfig}
+              status={status}
+              syncNow={() => void syncNow()}
+              hidden={hidden}
+            />
+          )}
+          {tab === "impostazioni" && sub === "cerca" && (
+            <div className="mx-auto max-w-2xl">
+              <label className="relative block">
+                <span className="sr-only">Cerca in tutti i movimenti</span>
+                <Search size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
+                <input
+                  autoFocus
+                  type="search"
+                  enterKeyHint="search"
+                  placeholder="Categoria, nota o data"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="field !rounded-full !pl-10"
+                />
+              </label>
+              {query.trim() !== "" && searchResults.length === 0 && <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessun movimento trovato.</p>}
+              {searchResults.length > 0 && (
+                <>
+                  <p className="mt-3 px-1 text-xs text-[var(--dim)]">
+                    {searchResults.length} risultati · {fmtSigned(searchResults.reduce((s, t) => s + (t.kind === "entrata" ? t.amountCents : t.kind === "spesa" ? -t.amountCents : 0), 0), hidden)}
+                  </p>
+                  <ul className="card mt-2 divide-y divide-[var(--border)]">
+                    {searchResults.map((tx) => (
+                      <TxRow
+                        key={tx.id}
+                        tx={tx}
+                        scope="tutto"
+                        hidden={hidden}
+                        showMonth
+                        open={openRow === tx.id}
+                        onToggle={() => setOpenRow((c) => (c === tx.id ? null : tx.id))}
+                        actions={actions}
+                      />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </main>
 
@@ -333,7 +396,13 @@ export function App() {
                 <span className="tab-label">{t.label}</span>
               </a>
             ))}
-            <button type="button" onClick={() => setSettingsOpen(true)} className="tab-item" aria-label={`Impostazioni · ${sync.text}`}>
+            <a
+              href="#/impostazioni"
+              onClick={(e) => { e.preventDefault(); haptic(6); go("impostazioni"); }}
+              aria-current={tab === "impostazioni" ? "page" : undefined}
+              className="tab-item"
+              aria-label="Impostazioni"
+            >
               <span className="tab-icon relative">
                 <Settings size={22} aria-hidden />
                 {status.state === "error" && (
@@ -341,66 +410,13 @@ export function App() {
                 )}
               </span>
               <span className="tab-label">Impostazioni</span>
-            </button>
+            </a>
           </div>
         </div>
       </nav>
 
-      {searchOpen && (
-        <div className="sheet-backdrop search-backdrop fixed inset-0 z-50 flex justify-center sm:items-start sm:p-6 sm:pt-[10vh]" role="dialog" aria-modal="true" aria-label="Cerca" onMouseDown={(e) => e.target === e.currentTarget && closeSearch()}>
-          <div className="sheet-panel flex h-full w-full flex-col bg-[var(--bg)] sm:h-auto sm:max-h-[75vh] sm:max-w-2xl sm:rounded-[22px] sm:bg-[var(--surface)] sm:shadow-2xl">
-            <div className="flex items-center gap-2 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4">
-              <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Cerca in tutti i movimenti</span>
-                <Search size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
-                <input
-                  autoFocus
-                  type="search"
-                  enterKeyHint="search"
-                  placeholder="Cerca categoria, nota o data"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-                  className="field !rounded-full !pl-10"
-                />
-              </label>
-              <button type="button" onClick={closeSearch} aria-label="Chiudi la ricerca" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
-                <X size={18} aria-hidden />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {query.trim() === "" ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Cerca in tutti i movimenti, del conto e dei contanti, di tutti gli anni.</p>
-              ) : searchResults.length === 0 ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessun movimento trovato.</p>
-              ) : (
-                <>
-                  <p className="mt-2 text-xs text-[var(--dim)]">
-                    {searchResults.length} risultati · totale {fmtSigned(searchResults.reduce((s, t) => s + (t.kind === "entrata" ? t.amountCents : t.kind === "spesa" ? -t.amountCents : 0), 0), hidden)}
-                  </p>
-                  <ul className="card mt-2 divide-y divide-[var(--border)]">
-                    {searchResults.map((tx) => (
-                      <TxRow
-                        key={tx.id}
-                        tx={tx}
-                        scope="tutto"
-                        hidden={hidden}
-                        showMonth
-                        open={openRow === tx.id}
-                        onToggle={() => setOpenRow((c) => (c === tx.id ? null : tx.id))}
-                        actions={{ ...actions, onEdit: (t) => { closeSearch(); actions.onEdit(t); } }}
-                      />
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {welcome && (
-        <Sheet title="Benvenuto in Cashflo" onClose={() => closeWelcome(false)}>
+        <Sheet title="Benvenuto in Wallet" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
             <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
             <p className="mt-4 text-center font-semibold">Dove salvare i movimenti?</p>
@@ -453,19 +469,6 @@ export function App() {
         />
       )}
 
-      {settingsOpen && (
-        <SettingsSheet
-          ledger={ledger}
-          update={update}
-          config={config}
-          setConfig={setConfig}
-          status={status}
-          syncNow={() => void syncNow()}
-          onClose={() => setSettingsOpen(false)}
-          onSearch={() => { setSettingsOpen(false); setSearchOpen(true); }}
-          hidden={hidden}
-        />
-      )}
     </div>
   );
 }

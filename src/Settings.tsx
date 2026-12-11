@@ -74,7 +74,7 @@ export function buildCsv(l: Ledger): ExportFile {
       ].join(";"),
     ),
   ];
-  return { filename: `cashflo-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
+  return { filename: `wallet-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
 }
 
 function Section({ children }: { title?: string; icon?: ReactNode; children: ReactNode }) {
@@ -125,40 +125,41 @@ function Row({
   );
 }
 
-type Page = null | "github" | "conto" | "contanti" | "help" | "privacy";
-const PAGE_TITLE: Record<Exclude<Page, null>, string> = {
+export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca";
+type Page = SettingsPage;
+export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
   github: "Account GitHub",
   conto: "Saldo iniziale",
   contanti: "Contanti iniziali",
-  help: "Come si usa",
+  aiuto: "Come si usa",
   privacy: "Privacy",
+  cerca: "Cerca",
 };
 
-export function SettingsSheet({
+export function SettingsView({
+  page,
+  open,
   ledger,
   update,
   config,
   setConfig,
   status,
   syncNow,
-  onClose,
-  onSearch,
   hidden,
 }: {
+  page: SettingsPage;
+  open: (p: SettingsPage) => void;
   ledger: Ledger;
   update: (fn: (l: Ledger) => Ledger) => void;
   config: SyncConfig | null;
   setConfig: (c: SyncConfig | null) => void;
   status: SyncStatus;
   syncNow: () => void;
-  onClose: () => void;
-  onSearch: () => void;
   hidden: boolean;
 }) {
-  const [page, setPage] = useState<Page>(null);
+  const setPage = open;
   const [msg, setMsg] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const title = page ? PAGE_TITLE[page] : "Impostazioni";
 
   const onFile = async (file: File) => {
     try {
@@ -185,26 +186,12 @@ export function SettingsSheet({
     : status.state === "error" ? <span className="text-[var(--expense)]">Errore</span>
     : "";
 
-  const header = (
-    <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2 pt-3 sm:pt-4">
-      {page ? (
-        <button type="button" onClick={() => setPage(null)} className="flex items-center justify-self-start py-1 text-[16px] text-[var(--accent)]">
-          <ChevronLeft size={22} aria-hidden /> Indietro
-        </button>
-      ) : <span />}
-      <h2 className="truncate text-[17px] font-semibold">{title}</h2>
-      <button type="button" onClick={onClose} aria-label="Chiudi" className="flex h-9 w-9 items-center justify-center justify-self-end rounded-full bg-[var(--surface-alt)]">
-        <X size={18} aria-hidden />
-      </button>
-    </div>
-  );
-
   return (
-    <Sheet title={title} onClose={onClose} wide header={header}>
+    <div className="mx-auto max-w-2xl">
       {page === null && (
         <div className="pb-2">
           <Group>
-            <Row icon={<Search size={17} />} label="Cerca movimenti" onClick={onSearch} />
+            <Row icon={<Search size={17} />} label="Cerca movimenti" onClick={() => setPage("cerca")} />
           </Group>
           <Group title="Sincronizzazione">
             <Row icon={<Cloud size={17} />} label="Account GitHub" value={config ? config.repo : "Non collegato"} onClick={() => setPage("github")} />
@@ -220,7 +207,7 @@ export function SettingsSheet({
               icon={<FileJson size={17} />}
               label="Backup completo"
               chevron={false}
-              onClick={() => void shareOrDownload({ filename: `cashflo-backup-${new Date().toISOString().slice(0, 10)}.json`, content: serializeLedger(ledger), mime: "application/json" })}
+              onClick={() => void shareOrDownload({ filename: `wallet-backup-${new Date().toISOString().slice(0, 10)}.json`, content: serializeLedger(ledger), mime: "application/json" })}
             />
             <Row icon={<Upload size={17} />} label="Importa CSV o backup" chevron={false} onClick={() => fileRef.current?.click()} />
           </Group>
@@ -237,19 +224,19 @@ export function SettingsSheet({
             }}
           />
           <Group title="Informazioni">
-            <Row icon={<CircleHelp size={17} />} label="Come si usa" onClick={() => setPage("help")} />
+            <Row icon={<CircleHelp size={17} />} label="Come si usa" onClick={() => setPage("aiuto")} />
             <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
             <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/cashflo" />
           </Group>
-          <p className="mt-6 text-center text-xs text-[var(--dim)]">Cashflo</p>
+          <p className="mt-6 text-center text-xs text-[var(--dim)]">Wallet</p>
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
       {page === "conto" && <AmountPage label="Saldo del conto da cui partire" cents={ledger.initialBalanceCents} onSave={(c) => { update((l) => ({ ...l, initialBalanceCents: c, initialBalanceUpdatedAt: Date.now() })); setPage(null); }} />}
       {page === "contanti" && <AmountPage label="Contanti da cui partire" cents={ledger.initialCashCents} onSave={(c) => { update((l) => ({ ...l, initialCashCents: c, initialCashUpdatedAt: Date.now() })); setPage(null); }} />}
-      {page === "help" && <HelpPage />}
+      {page === "aiuto" && <HelpPage />}
       {page === "privacy" && <PrivacyPage />}
-    </Sheet>
+    </div>
   );
 }
 
@@ -277,8 +264,8 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
 function PrivacyPage() {
   return (
     <div className="space-y-3 pb-2 text-[15px] leading-relaxed">
-      <p>Cashflo è un'app open source: tutto il codice è pubblico e chiunque può verificarlo.</p>
-      <p>Non esiste un server di Cashflo. I movimenti restano su questo dispositivo oppure, se colleghi GitHub, vengono salvati direttamente nella tua repo privata, che puoi vedere solo tu.</p>
+      <p>Wallet è un'app open source: tutto il codice è pubblico e chiunque può verificarlo.</p>
+      <p>Non esiste un server di Wallet. I movimenti restano su questo dispositivo oppure, se colleghi GitHub, vengono salvati direttamente nella tua repo privata, che puoi vedere solo tu.</p>
       <p>Nessun dato viene raccolto, analizzato o condiviso. Non ci sono account, pubblicità né sistemi di tracciamento.</p>
       <p>Il token di GitHub resta salvato solo sul dispositivo e serve unicamente a leggere e scrivere il file dei tuoi dati.</p>
       <p className="text-[var(--dim)]">Per cancellare tutto basta eliminare i dati del sito dal browser e, se l'hai creata, la repo dei dati su GitHub.</p>
@@ -410,14 +397,14 @@ function SyncSection({
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
           Se non ce l'hai, crea la{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Cashflo")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             repo privata dei dati
           </a>{" "}
           (lascia <i>Private</i> e attiva <i>Add README</i>).
         </li>
         <li>
           Crea un token su{" "}
-          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Cashflo ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Cashflo", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Wallet ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Wallet", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
             github.com › Fine-grained token
           </a>
           .
