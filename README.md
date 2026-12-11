@@ -12,7 +12,6 @@ Il menu, posto in alto accanto al logo, comprende tre sezioni e le impostazioni.
 
 - **Saldo del conto**, con entrate e uscite del mese corrente e saldo previsto a fine mese
 - **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo
-- **Addebiti dei prossimi 30 giorni**
 - **Storico** per anni e mesi, con la ripartizione delle uscite per categoria
 
 ### Contanti

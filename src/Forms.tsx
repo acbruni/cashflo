@@ -105,7 +105,7 @@ function TextRow({ label, value, onChange, placeholder, autoFocus = false }: { l
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
+        className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--hint)]"
       />
     </label>
   );

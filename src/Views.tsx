@@ -199,13 +199,6 @@ export function AccountView(p: ViewProps) {
     [ledger],
   );
   const monthlyOut = rules.reduce((s, r) => s + monthlyCost(r), 0);
-  const horizon = shiftDay(today, 30);
-  const next30 = useMemo(() => {
-    const occ = upcoming(ledger, "conto", horizon).map((o) => ({ key: `${o.rule.id}${o.date}`, date: o.date, name: o.rule.note || o.rule.category, cents: o.kind === "entrata" ? o.amountCents : -o.amountCents, recurring: true }));
-    const one = futureOneOff(ledger, "conto", horizon).map((t) => ({ key: t.id, date: t.date, name: t.kind === "trasferimento" ? "Versamento" : t.category, cents: signed(t, "conto"), recurring: false }));
-    return [...occ, ...one].sort((a, b) => a.date.localeCompare(b.date));
-  }, [ledger, horizon]);
-  const next30Total = next30.reduce((s, x) => s + x.cents, 0);
   const cur = useMemo(() => monthsFor(liveTx(ledger), "conto", monthKey).current, [ledger, monthKey]);
 
   return (
@@ -241,28 +234,6 @@ export function AccountView(p: ViewProps) {
             {rules.length > 0 && (
               <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
                 {rules.map((r) => <RuleRow key={r.id} rule={r} hidden={hidden} onClick={() => p.onRule(r)} />)}
-              </ul>
-            )}
-          </section>
-
-          <section aria-label="Prossimi 30 giorni" className="card p-4">
-            <CardTitle
-              icon={<CalendarClock size={17} aria-hidden />}
-              title="Prossimi 30 giorni"
-              action={next30.length > 0 ? <span className="font-display text-lg font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : next30Total < 0 ? "var(--expense)" : "var(--accent)" }}>{fmtSigned(next30Total, hidden)}</span> : undefined}
-            />
-            {next30.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--dim)]">Nessun addebito.</p>
-            ) : (
-              <ul className="mt-2 space-y-1.5">
-                {next30.slice(0, 6).map((x) => (
-                  <li key={x.key} className="flex items-center gap-3 text-sm">
-                    <span className="w-14 shrink-0 tabular-nums text-[var(--dim)]">{shortDate(x.date)}</span>
-                    <span className="min-w-0 flex-1 truncate">{x.name}</span>
-                    <span className="shrink-0 font-medium tabular-nums" style={{ color: hidden ? "var(--dim)" : x.cents < 0 ? "var(--expense)" : "var(--accent)" }}>{fmtSigned(x.cents, hidden)}</span>
-                  </li>
-                ))}
-                {next30.length > 6 && <li className="text-xs text-[var(--dim)]">e altri {next30.length - 6}</li>}
               </ul>
             )}
           </section>

@@ -216,7 +216,7 @@ export function TxForm({
               placeholder="Facoltativa"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
+              className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--hint)]"
             />
           </label>
         </div>

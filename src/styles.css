@@ -27,6 +27,7 @@
   --surface-alt: rgb(120 132 126 / 0.13);
   --text: #14201a;
   --dim: #5f6b65;
+  --hint: #b0b8b4;
   --border: rgb(20 32 26 / 0.09);
   --accent: #138a5c;
   --accent-soft: rgb(19 138 92 / 0.12);
@@ -53,6 +54,7 @@
     --surface-alt: rgb(255 255 255 / 0.08);
     --text: #eef2ef;
     --dim: #98a59e;
+    --hint: #56615b;
     --border: rgb(255 255 255 / 0.08);
     --accent: #4cd39a;
     --accent-soft: rgb(76 211 154 / 0.14);
@@ -690,3 +692,7 @@ html[data-platform="android"] .appbar {
 }
 html[data-platform="android"] .logo-bubble { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-platform="android"] .appbar .topbar { padding: 0; background: none; }
+
+input::placeholder, textarea::placeholder { color: var(--hint); opacity: 1; }
+html[data-platform="android"] { --hint: #9aa39c; }
+@media (prefers-color-scheme: dark) { html[data-platform="android"] { --hint: #6b746d; } }

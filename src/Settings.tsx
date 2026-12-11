@@ -15,14 +15,18 @@ import {
   ExternalLink,
   FileJson,
   Globe,
+  History,
+  Keyboard,
   KeyRound,
   Landmark,
   LogOut,
   QrCode,
   RefreshCw,
+  Repeat,
   Search,
   ShieldCheck,
   Smartphone,
+  Target,
   Trash2,
   Upload,
   X,
@@ -311,49 +315,55 @@ const PRIVACY: [ReactNode, string, string][] = [
 function PrivacyPage() {
   return (
     <div>
-      <div className="card px-6 pb-6 pt-7 text-center">
-        <span className="settings-icon mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white" aria-hidden>
-          <ShieldCheck size={28} />
-        </span>
-        <h2 className="mt-4 text-[22px] font-bold">I tuoi dati restano tuoi</h2>
-        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[var(--dim)]">Wallet è pensata per funzionare senza raccogliere nulla su di te.</p>
-      </div>
-      <ul className="card mt-4 overflow-hidden">
-        {PRIVACY.map(([icon, title, text], i) => (
-          <li key={title} className={`flex gap-3.5 px-4 py-4 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
-            <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>{icon}</span>
-            <span className="min-w-0">
-              <span className="block text-[16px] font-semibold">{title}</span>
-              <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{text}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <InfoHeader icon={<ShieldCheck size={28} />} title="I tuoi dati restano tuoi" text="Wallet è pensata per funzionare senza raccogliere nulla su di te." />
+      <InfoList items={PRIVACY} />
     </div>
   );
 }
 
-const HELP: [string, string][] = [
-  ["Conto", "I movimenti digitali. Tocca Aggiungi movimento per un'entrata o un'uscita."],
-  ["Abbonamenti", "Le uscite fisse, mensili o annuali, si registrano da sole a ogni scadenza e contano nel saldo previsto a fine mese."],
-  ["Contanti", "Tieni traccia dei contanti che hai e di come li spendi, separati dal conto."],
-  ["Budget", "Dai un nome e una cifra, per esempio Regali 50 €. Le uscite con quella categoria la consumano: vedi subito quanto resta o di quanto sfori. Usa Aggiungi spesa direttamente dal budget."],
-  ["Storico", "Tocca un anno, poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
-  ["Importi", "L'occhio nasconde o mostra le cifre."],
-  ["Sincronizzazione", "Con GitHub collegato i dati si sincronizzano da soli all'apertura e ogni pochi minuti, oppure da Sincronizza ora."],
-  ["Sul computer", "Tasti 1, 2 e 3 per le sezioni, N per un nuovo movimento, / per cercare, H per nascondere gli importi."],
+const HELP: [ReactNode, string, string][] = [
+  [<Landmark size={17} />, "Conto", "Registra entrate e uscite con Aggiungi movimento."],
+  [<Repeat size={17} />, "Abbonamenti", "Netflix, affitto, palestra: aggiungili una volta con + e si registrano da soli ogni mese."],
+  [<Banknote size={17} />, "Contanti", "Segna i contanti che ricevi e quelli che spendi, separati dal conto."],
+  [<Target size={17} />, "Budget", "Scegli un nome e una cifra, poi aggiungi le spese: vedi subito quanto ti resta."],
+  [<History size={17} />, "Storico", "Tocca un anno e poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
+  [<EyeOff size={17} />, "Nascondi gli importi", "Tocca l'occhio per mostrare o nascondere le cifre."],
+  [<Cloud size={17} />, "Su tutti i dispositivi", "Collega GitHub da Account GitHub per ritrovare gli stessi dati ovunque."],
+  [<Keyboard size={17} />, "Sul computer", "1, 2 e 3 cambiano sezione, N aggiunge un movimento, / cerca, H nasconde gli importi."],
 ];
+
+function InfoList({ items }: { items: [ReactNode, string, string][] }) {
+  return (
+    <ul className="card mt-4 overflow-hidden">
+      {items.map(([icon, title, text], i) => (
+        <li key={title} className={`flex gap-3.5 px-4 py-4 ${i > 0 ? "border-t border-[var(--border)]" : ""}`}>
+          <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>{icon}</span>
+          <span className="min-w-0">
+            <span className="block text-[16px] font-semibold">{title}</span>
+            <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{text}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function InfoHeader({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+  return (
+    <div className="card px-6 pb-6 pt-7 text-center">
+      <span className="settings-icon mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white" aria-hidden>{icon}</span>
+      <h2 className="mt-4 text-[22px] font-bold">{title}</h2>
+      <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[var(--dim)]">{text}</p>
+    </div>
+  );
+}
 
 function HelpPage() {
   return (
-    <dl className="card divide-y divide-[var(--border)] overflow-hidden">
-      {HELP.map(([k, v]) => (
-        <div key={k} className="px-5 py-3.5">
-          <dt className="text-[15px] font-semibold">{k}</dt>
-          <dd className="mt-0.5 text-[15px] leading-snug text-[var(--dim)]">{v}</dd>
-        </div>
-      ))}
-    </dl>
+    <div>
+      <InfoHeader icon={<CircleHelp size={28} />} title="Wallet in un minuto" text="Tutto quello che serve per iniziare, in poche righe." />
+      <InfoList items={HELP} />
+    </div>
   );
 }
 
