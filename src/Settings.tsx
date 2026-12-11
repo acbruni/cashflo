@@ -192,7 +192,6 @@ export function SettingsView({
           initialCashUpdatedAt: now,
           transactions: incoming.transactions.map((t) => ({ ...t, updatedAt: now })),
           rules: incoming.rules.map((r) => ({ ...r, updatedAt: now })),
-          budgets: incoming.budgets.map((b) => ({ ...b, updatedAt: now })),
         };
         update((l) => mergeLedgers(l, stamped));
         setMsg(`Importati ${incoming.transactions.length} movimenti.`);
@@ -286,7 +285,7 @@ export function SettingsView({
             <p className="flex items-baseline justify-center gap-2">
               <span className="font-semibold">Wallet</span>
               <span aria-hidden>·</span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">Open Source</span>
+              <span className="text-[11px] font-semibold tracking-[0.12em]">Open Source</span>
             </p>
             <p className="mt-1">
               <a href="https://github.com/acbruni" target="_blank" rel="noreferrer" className="text-[11px] lowercase">acbruni</a>

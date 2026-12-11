@@ -38,7 +38,7 @@ function syncInfo(status: SyncStatus) {
 }
 
 type Modal =
-  | { type: "tx"; editing: Tx | null; kind: MoneyKind; account: Account; category?: string }
+  | { type: "tx"; editing: Tx | null; kind: MoneyKind; account: Account }
   | { type: "rule"; editing: Rule | null }
   | { type: "transfer"; editing: Tx | null; direction: TransferDraft["direction"] }
   | null;
@@ -395,8 +395,6 @@ export function App() {
           editing={modal.editing}
           initialKind={modal.kind}
           initialAccount={modal.account}
-          initialCategory={modal.category}
-          lockCategory={!!modal.category}
           usedCategories={usedCategories}
           onSave={(d) => saveTx(d, modal.editing)}
           onClose={() => setModal(null)}

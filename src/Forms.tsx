@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronRight, Trash2 } from "lucide-react";
-import { ALL_EXPENSES, todayLocal, type Budget, type Frequency, type MoneyKind, type Rule, type Tx } from "./ledger";
+import { todayLocal, type Frequency, type MoneyKind, type Rule, type Tx } from "./ledger";
 import { nextDateOf } from "./finance";
 import { DEFAULT_CATEGORIES, dateLabel } from "./TxForm";
 import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./ui";
@@ -266,60 +266,6 @@ export function TransferForm({
         </div>
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
         <button type="submit" className="sr-only">Registra</button>
-      </form>
-    </Sheet>
-  );
-}
-
-export type BudgetDraft = { category: string; amountCents: number; every: "mese" | "una"; from: string; to: string | null };
-
-export function BudgetForm({
-  editing,
-  onSave,
-  onDelete,
-  onClose,
-}: {
-  editing: Budget | null;
-  onSave: (d: BudgetDraft) => void;
-  onDelete: (() => void) | null;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState(editing ? (editing.category === ALL_EXPENSES ? "Tutte le uscite" : editing.category) : "");
-  const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const cents = parseAmountToCents(amount);
-  const canSave = cents !== null && name.trim().length > 0;
-  const submit = (e?: FormEvent) => {
-    e?.preventDefault();
-    if (!canSave) return;
-    const category = editing?.category === ALL_EXPENSES && name === "Tutte le uscite" ? ALL_EXPENSES : name.trim().slice(0, 40);
-    onSave({ category, amountCents: cents!, every: "una", from: editing?.from ?? todayLocal(), to: null });
-  };
-  const title = editing ? "Budget" : "Nuovo budget";
-  return (
-    <Sheet
-      title={title}
-      onClose={onClose}
-      center
-      header={<FormHeader title={title} onCancel={onClose} onConfirm={() => submit()} confirmLabel={editing ? "Salva" : "Crea"} canConfirm={canSave} color="var(--accent)" />}
-    >
-      <form onSubmit={submit} className="pt-2">
-        <AmountInput value={amount} onChange={setAmount} color="var(--text)" label="Budget in euro" />
-        <div className="form-group mt-3 overflow-hidden rounded-2xl bg-[var(--surface)]">
-          <TextRow label="Per" value={name} onChange={setName} placeholder="Regali, vacanza…" />
-        </div>
-        {onDelete && !confirmDelete && (
-          <button type="button" onClick={() => setConfirmDelete(true)} className="form-group mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--surface)] text-[15px] text-[var(--expense)]">
-            <Trash2 size={16} aria-hidden /> Elimina
-          </button>
-        )}
-        {onDelete && confirmDelete && (
-          <div className="mt-4 flex justify-center gap-2">
-            <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>Elimina</button>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>Annulla</button>
-          </div>
-        )}
-        <button type="submit" className="sr-only">Salva</button>
       </form>
     </Sheet>
   );
