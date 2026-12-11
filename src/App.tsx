@@ -299,14 +299,13 @@ export function App() {
       <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1rem)] lg:px-8 lg:pb-12 lg:pt-4">
         <div className="page-head mb-4 flex items-end justify-between gap-3 px-1">
           <div className="min-w-0">
-            <p className="page-brand mb-2 flex items-center gap-2 lg:hidden">
-              <picture className="shrink-0">
+            <h1 className="font-display flex items-center gap-2.5 text-[32px] font-semibold leading-tight">
+              <picture className="page-logo shrink-0 lg:hidden">
                 <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
-                <img src="./logo.png" alt="" className="h-8 w-8 rounded-full shadow-sm" />
+                <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
               </picture>
-              <span className="font-display text-lg font-semibold">Cashflo</span>
-            </p>
-            <h1 className="font-display text-[32px] font-semibold leading-tight">{PAGE[tab].title}</h1>
+              {PAGE[tab].title}
+            </h1>
             <p className="text-sm text-[var(--dim)]">{PAGE[tab].subtitle}</p>
           </div>
           {config && (
