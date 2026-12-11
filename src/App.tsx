@@ -30,7 +30,7 @@ const readRoute = (): Route => {
 };
 
 const settingsTitle = (sub: SettingsPage): string =>
-  sub?.startsWith("conto/") ? SETTINGS_TITLE.conto : sub ? SETTINGS_TITLE[sub as keyof typeof SETTINGS_TITLE] : "";
+  sub?.startsWith("conto/") ? (SETTINGS_TITLE.conto ?? "") : sub ? (SETTINGS_TITLE[sub] ?? "") : "";
 const readTab = () => readRoute().tab;
 
 function syncInfo(status: SyncStatus) {
