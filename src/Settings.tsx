@@ -914,8 +914,10 @@ function SyncSection({
 
   return (
     <Section title="Sincronizzazione con GitHub" icon={<Cloud size={15} aria-hidden />}>
-      <p className="text-sm text-[var(--dim)]">
-        Ora i dati sono solo su questo dispositivo. Collega una repo privata di GitHub per averli ovunque.
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Ora i dati sono solo su questo dispositivo. Per ritrovarli anche sugli altri, collega una repository privata di
+        GitHub chiamata <b>{DEFAULT_REPO}</b>. Segui i passaggi in ordine: prima crei la repository, poi il token, e
+        solo alla fine torni in Wallet.
       </p>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
         <li>
@@ -925,43 +927,44 @@ function SyncSection({
           . Se non hai un account,{" "}
           <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
             registrati gratis
-          </a>{" "}
-          e poi accedi.
+          </a>
+          , conferma l'email e poi accedi.
         </li>
         <li>
           Apri{" "}
           <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             New repository
-          </a>{" "}
-          per creare la repository privata dei dati.
+          </a>
+          : il nome e la visibilità sono già compilati.
         </li>
         <li>
-          Controlla <i>Repository name</i>: <b>{DEFAULT_REPO}</b>. Scegli <i>Private</i>, attiva <i>Add a README file</i> e premi <i>Create repository</i>.
+          Controlla che <i>Repository name</i> sia <b>{DEFAULT_REPO}</b> e che sia scelto <i>Private</i>. Attiva{" "}
+          <i>Add a README file</i>, poi premi <i>Create repository</i>.
         </li>
         <li>
-          Resta su GitHub: tocca la tua foto profilo, poi <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+          Senza uscire da GitHub, apri la tua foto profilo e vai in <i>Settings</i> › <i>Developer settings</i> ›{" "}
+          <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+        </li>
+        <li>Premi <i>Generate new token</i>.</li>
+        <li>
+          In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
+          lascia il tuo nome utente.
         </li>
         <li>
-          Premi <i>Generate new token</i>.
+          In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
+          seleziona solo <b>{DEFAULT_REPO}</b>.
         </li>
         <li>
-          In <i>Token name</i> scrivi <b>Wallet</b>. In <i>Expiration</i> scegli <b>365 days</b>. In <i>Resource owner</i> lascia il tuo nome utente.
+          In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
+          altri permessi non servono: lasciali come sono.
         </li>
+        <li>Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.</li>
         <li>
-          In <i>Repository access</i> scegli <i>Only select repositories</i>, poi in <i>Select repositories</i> seleziona solo <b>{DEFAULT_REPO}</b>.
-        </li>
-        <li>
-          In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Non serve nessun altro permesso.
-        </li>
-        <li>
-          Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
-        </li>
-        <li>
-          Solo ora torna in Wallet: scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>. La repository deve chiamarsi <b>{DEFAULT_REPO}</b>.
+          Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
         </li>
       </ol>
-      <p className="mt-3 text-sm text-[var(--dim)]">
-        Il token scade dopo un anno: quando succede, crea un nuovo token dai passaggi 4–9 e incollalo qui.
+      <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
+        Il token scade dopo un anno. Quando succede, crea un nuovo token ripetendo i passaggi 4–9 e incollalo qui.
       </p>
       <form onSubmit={connect} className="mt-4 grid gap-2 sm:grid-cols-2">
         <input className="field sm:col-span-2" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
