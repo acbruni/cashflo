@@ -440,16 +440,16 @@ export function App() {
       </div>
       {rows.length === 0 && (
         <p className="mt-3 px-1 text-sm text-[var(--dim)]">
-          Non hai ancora registrato nessuna voce. Tocca «Uscita» o «Entrata» qui sotto per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
+          Non hai ancora registrato nessuna voce. Tocca «Nuova voce» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
         </p>
       )}
     </section>
   );
 
   return (
-    <div className="min-h-[100dvh] text-[var(--text)]">
-      <header className="topbar sticky top-0 z-30">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-8">
+    <div className="min-h-[100lvh] text-[var(--text)]">
+      <header className="sticky top-0 z-30 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-6">
+        <div className="topbar mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="./logo.png" alt="" className="h-9 w-9 shrink-0 rounded-[10px] shadow-sm" />
             <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
@@ -486,14 +486,10 @@ export function App() {
       </main>
 
       <div className="bottombar fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-2.5 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-out">
-            <span className="fab-icon"><ArrowDownLeft size={19} aria-hidden /></span>
-            Uscita
-          </button>
-          <button type="button" onClick={() => openAdd("entrata")} className="fab fab-in">
-            <span className="fab-icon"><ArrowUpRight size={19} aria-hidden /></span>
-            Entrata
+        <div className="mx-auto w-full max-w-md px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-in w-full">
+            <span className="fab-icon"><Plus size={20} aria-hidden /></span>
+            Nuova voce
           </button>
         </div>
       </div>
