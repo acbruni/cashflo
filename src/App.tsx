@@ -262,7 +262,7 @@ export function App() {
         </a>
         <div className="topbar flex min-w-0 flex-1 items-center gap-1 rounded-full p-1.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:pl-5">
           <span className="brand-name hidden text-[18px] font-semibold tracking-tight lg:block">Wallet</span>
-          <nav aria-label="Sezioni" className="top-nav flex min-w-0 flex-1 items-center justify-between gap-0.5 lg:flex-none lg:justify-center lg:gap-1">
+          <nav aria-label="Sezioni" className="top-nav flex min-w-0 flex-1 items-center justify-center gap-1 lg:flex-none">
             {[...TABS.map((t) => ({ id: t.id as Section, label: t.label, icon: t.icon })), { id: "impostazioni" as Section, label: "Impostazioni", icon: (n: number) => <Settings size={n} aria-hidden /> }].map((t) => (
               <a
                 key={t.id}

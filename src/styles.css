@@ -151,13 +151,14 @@ h1, h2, h3, .brand-name { font-family: var(--font-serif-display); letter-spacing
 
 .nav-tab {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   height: 2.9rem;
+  padding: 0 1rem;
   border-radius: 999px;
   color: var(--dim);
   font-size: 10.5px;
@@ -478,9 +479,9 @@ html[data-platform="android"] {
     --accent: #93d6aa;
     --accent-soft: #00522f;
     --on-accent: #003920;
-    --expense: #ffb4ab;
-    --expense-soft: #93000a;
-    --on-expense: #690005;
+    --expense: #e3a298;
+    --expense-soft: #5c2723;
+    --on-expense: #571f1a;
     --m3-card: #1c221e;
     --m3-nav: #1a201c;
     --m3-sheet: #1c221e;
