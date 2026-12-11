@@ -193,13 +193,16 @@ export function RuleForm({
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
         {onDelete && !confirmDelete && (
           <button type="button" onClick={() => setConfirmDelete(true)} className="form-group mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--surface)] text-[15px] text-[var(--expense)]">
-            <Trash2 size={16} aria-hidden /> Interrompi
+            <Trash2 size={16} aria-hidden /> Elimina abbonamento
           </button>
         )}
         {onDelete && confirmDelete && (
-          <div className="mt-4 flex justify-center gap-2">
-            <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>Interrompi</button>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>Annulla</button>
+          <div className="mt-4 text-center">
+            <p className="text-sm">Verranno eliminati anche tutti i movimenti registrati da questo abbonamento.</p>
+            <div className="mt-2 flex justify-center gap-2">
+              <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>Annulla</button>
+              <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>Elimina</button>
+            </div>
           </div>
         )}
         <button type="submit" className="sr-only">Salva</button>

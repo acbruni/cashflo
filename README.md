@@ -1,28 +1,24 @@
 # Wallet
 
-Wallet è un'applicazione web per la gestione delle finanze personali. Tiene separati il conto e i contanti, registra in automatico gli abbonamenti, prevede il saldo di fine mese e permette di fissare dei budget. Si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
+Wallet è un'applicazione web per la gestione delle finanze personali. Tiene separati il conto e i contanti, registra in automatico gli abbonamenti e prevede il saldo di fine mese. Si adatta al tema chiaro e scuro del dispositivo e può essere installata sulla schermata Home come una normale app.
 
 **Indirizzo:** https://acbruni.github.io/wallet/
 
 ## Sezioni
 
-Il menu, posto in alto accanto al logo, comprende tre sezioni e le impostazioni.
+Il menu, posto in alto accanto al logo, comprende due sezioni e le impostazioni.
 
 ### Conto
 
 - **Saldo del conto**, con entrate e uscite del mese corrente e saldo previsto a fine mese
-- **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo
-- **Storico** per anni e mesi, con la ripartizione delle uscite per categoria
+- **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo; eliminando un abbonamento vengono rimossi anche tutti i movimenti che ha generato
+- **Storico** per anni e mesi, con la ripartizione delle uscite per categoria; ogni movimento può essere modificato o eliminato, e l'eliminazione si riflette ovunque
 
 ### Contanti
 
 - **Saldo del denaro liquido**, separato dai movimenti digitali
 - **Entrate e uscite in contanti** del mese corrente
 - **Ripartizione delle spese** per categoria e storico dedicato
-
-### Budget
-
-Un budget è una cifra destinata a uno scopo, ad esempio 50 € per i regali. Le uscite della categoria corrispondente, dal conto o in contanti, ne riducono la disponibilità; per ciascun budget sono indicati la cifra rimanente oppure l'importo dello sforamento e l'elenco delle spese conteggiate. Ogni budget consente di aggiungere direttamente una spesa o di modificarne nome e importo.
 
 ### Impostazioni
 

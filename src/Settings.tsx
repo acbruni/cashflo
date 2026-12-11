@@ -26,7 +26,6 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
-  Target,
   Trash2,
   Upload,
   X,
@@ -323,13 +322,12 @@ function PrivacyPage() {
 
 const HELP: [ReactNode, string, string][] = [
   [<Landmark size={17} />, "Conto", "Registra entrate e uscite con Aggiungi movimento."],
-  [<Repeat size={17} />, "Abbonamenti", "Netflix, affitto, palestra: aggiungili una volta con + e si registrano da soli ogni mese."],
+  [<Repeat size={17} />, "Abbonamenti", "Netflix, affitto, palestra: aggiungili una volta con + e si registrano da soli. Se ne elimini uno, spariscono anche tutti i movimenti che ha registrato."],
   [<Banknote size={17} />, "Contanti", "Segna i contanti che ricevi e quelli che spendi, separati dal conto."],
-  [<Target size={17} />, "Budget", "Scegli un nome e una cifra, poi aggiungi le spese: vedi subito quanto ti resta."],
-  [<History size={17} />, "Storico", "Tocca un anno e poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
+  [<History size={17} />, "Storico", "Tocca un anno e poi un mese. Tocca un movimento per modificarlo o eliminarlo: l'eliminazione vale ovunque."],
   [<EyeOff size={17} />, "Nascondi gli importi", "Tocca l'occhio per mostrare o nascondere le cifre."],
   [<Cloud size={17} />, "Su tutti i dispositivi", "Collega GitHub da Account GitHub per ritrovare gli stessi dati ovunque."],
-  [<Keyboard size={17} />, "Sul computer", "1, 2 e 3 cambiano sezione, N aggiunge un movimento, / cerca, H nasconde gli importi."],
+  [<Keyboard size={17} />, "Sul computer", "1 e 2 cambiano sezione, N aggiunge un movimento, / cerca, H nasconde gli importi."],
 ];
 
 function InfoList({ items }: { items: [ReactNode, string, string][] }) {

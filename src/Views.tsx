@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import {
   balanceAt,
-  budgetStatus,
   futureOneOff,
   liveRules,
   liveTx,
@@ -29,14 +28,13 @@ import {
   shiftDay,
   signed,
   upcoming,
-  type BudgetStatus,
   type Scope,
 } from "./finance";
 import { HistorySection, type RowActions } from "./History";
-import { accountOf, ALL_EXPENSES, currentMonthKey, shiftMonthKey, todayLocal, type Account, type Budget, type Ledger, type MoneyKind, type Rule } from "./ledger";
+import { accountOf, todayLocal, type Account, type Ledger, type MoneyKind, type Rule } from "./ledger";
 import { fmt, fmtSigned, monthLabel, monthName } from "./ui";
 
-export type Tab = "conto" | "contanti" | "budget";
+export type Tab = "conto" | "contanti";
 
 export type ViewProps = {
   ledger: Ledger;
@@ -49,9 +47,6 @@ export type ViewProps = {
   onAdd: (kind: MoneyKind, account: Account) => void;
   onRule: (rule: Rule | null) => void;
   onTransfer: (dir: "prelievo" | "versamento") => void;
-  onBudget: (b: Budget | null) => void;
-  onAddTo: (category: string) => void;
-  onDeleteBudget: (b: Budget, txIds: string[]) => void;
   onSettings: () => void;
 };
 
@@ -314,106 +309,9 @@ export function CashView(p: ViewProps) {
   );
 }
 
-function BudgetCard({ s, hidden, onEdit, onAdd, onDelete }: { s: BudgetStatus; hidden: boolean; onEdit: () => void; onAdd: () => void; onDelete: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const left = s.limit - s.spent;
-  const over = left < 0;
-  const color = over ? "var(--expense)" : "var(--accent)";
-  return (
-    <li className="card overflow-hidden">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="row-btn block w-full px-4 pb-3 pt-4 text-left">
-        <span className="flex items-baseline gap-3">
-          <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{s.label}</span>
-          <span className="shrink-0 text-right">
-            <span className="text-[12px] text-[var(--dim)]">{over ? "sforato di " : "restano "}</span>
-            <span className="font-display text-xl font-bold tabular-nums" style={{ color: hidden ? "var(--dim)" : over ? "var(--expense)" : "var(--text)" }}>
-              {fmt(Math.abs(left), hidden)}
-            </span>
-          </span>
-        </span>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(s.spent > 0 ? 3 : 0, s.ratio * 100))}%`, background: hidden ? "var(--dim)" : color, opacity: hidden ? 0.35 : 1 }} />
-        </div>
-        <span className="mt-2 flex items-center justify-between text-[13px] tabular-nums text-[var(--dim)]">
-          <span>{fmt(s.spent, hidden)} di {fmt(s.limit, hidden)}</span>
-          {s.txs.length > 0 && (
-            <span className="flex items-center gap-0.5">
-              {s.txs.length} {s.txs.length === 1 ? "spesa" : "spese"}
-              <ChevronRight size={15} aria-hidden className="transition-transform" style={open ? { transform: "rotate(90deg)" } : undefined} />
-            </span>
-          )}
-        </span>
-      </button>
-      {open && s.txs.length > 0 && (
-        <ul className="space-y-1.5 border-t border-[var(--border)] px-4 py-3">
-          {s.txs.slice(0, 10).map((t) => (
-            <li key={t.id} className="flex items-center gap-3 text-sm">
-              <span className="w-14 shrink-0 tabular-nums text-[var(--dim)]">{shortDate(t.date)}</span>
-              <span className="min-w-0 flex-1 truncate">{t.note || t.category}</span>
-              <span className="shrink-0 tabular-nums">{fmt(t.amountCents, hidden)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {confirm ? (
-        <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
-          <span className="min-w-0 flex-1 text-sm">
-            Eliminare il budget{s.txs.length > 0 ? ` e ${s.txs.length === 1 ? "la sua spesa" : `le sue ${s.txs.length} spese`}` : ""}?
-          </span>
-          <button type="button" onClick={() => setConfirm(false)} className="btn !py-1.5 text-sm">Annulla</button>
-          <button type="button" onClick={onDelete} className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white">Elimina</button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 border-t border-[var(--border)]">
-          <button type="button" onClick={onAdd} disabled={s.budget.category === ALL_EXPENSES} className="row-btn flex items-center justify-center gap-1.5 py-2.5 text-sm font-semibold text-[var(--accent)] disabled:opacity-40">
-            <Plus size={16} aria-hidden /> Spesa
-          </button>
-          <button type="button" onClick={onEdit} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold">
-            <Pencil size={15} aria-hidden /> Modifica
-          </button>
-          <button type="button" onClick={() => setConfirm(true)} className="row-btn flex items-center justify-center gap-1.5 border-l border-[var(--border)] py-2.5 text-sm font-semibold text-[var(--expense)]">
-            <Trash2 size={15} aria-hidden /> Elimina
-          </button>
-        </div>
-      )}
-    </li>
-  );
-}
-
-export function BudgetView(p: ViewProps) {
-  const { ledger, hidden } = p;
-  const status = useMemo(() => budgetStatus(ledger), [ledger, p.monthKey]);
-
-  if (status.length === 0) {
-    return (
-      <div className="mx-auto max-w-md pt-6 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-          <Target size={28} aria-hidden />
-        </span>
-        <p className="mt-3 text-[var(--dim)]">Nessun budget</p>
-        <button type="button" onClick={() => p.onBudget(null)} className="btn-primary mt-4">
-          <Plus size={18} aria-hidden /> Nuovo budget
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {status.map((s) => (
-          <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} onDelete={() => p.onDeleteBudget(s.budget, s.txs.map((t) => t.id))} />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export const TABS: { id: Tab; label: string; icon: (s: number) => ReactNode }[] = [
   { id: "conto", label: "Conto", icon: (s) => <Landmark size={s} aria-hidden /> },
   { id: "contanti", label: "Contanti", icon: (s) => <Banknote size={s} aria-hidden /> },
-  { id: "budget", label: "Budget", icon: (s) => <Target size={s} aria-hidden /> },
 ];
 
 export type { Scope };

@@ -1,7 +1,7 @@
 {
   "name": "Wallet",
   "short_name": "Wallet",
-  "description": "Conto, contanti, abbonamenti e budget sempre sotto controllo.",
+  "description": "Conto, contanti e abbonamenti sempre sotto controllo.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
@@ -47,17 +47,6 @@
       "name": "Contanti",
       "short_name": "Contanti",
       "url": "./#/contanti",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Budget",
-      "short_name": "Budget",
-      "url": "./#/budget",
       "icons": [
         {
           "src": "icon-192.png",
