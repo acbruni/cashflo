@@ -60,7 +60,7 @@ export function buildCsv(l: Ledger): ExportFile {
       [t.date, t.kind === "entrata" ? "Entrata" : "Spesa", cell(t.category), (t.amountCents / 100).toFixed(2).replace(".", ","), cell(t.note)].join(";"),
     ),
   ];
-  return { filename: `entrate-e-spese-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
+  return { filename: `cashflo-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
 }
 
 function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
@@ -101,7 +101,7 @@ export function SettingsSheet({
       <RulesSection ledger={ledger} update={update} hidden={hidden} />
       <DataSection ledger={ledger} update={update} />
       <p className="mt-6 text-center text-xs text-[var(--dim)]">
-        Entrate e Spese · i dati restano sul dispositivo e, se collegata, nella tua repo GitHub.
+        Cashflo · i dati restano sul dispositivo e, se collegata, nella tua repo GitHub.
       </p>
     </Sheet>
   );
@@ -207,19 +207,19 @@ function SyncSection({
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
           Se non ce l'hai, crea la{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "entrate-e-spese-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Entrate e Spese")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Cashflo")}`} target="_blank" rel="noreferrer">
             repo privata dei dati
           </a>{" "}
           (lascia <i>Private</i> e attiva <i>Add README</i>).
         </li>
         <li>
           Crea un token su{" "}
-          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Entrate e Spese ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Entrate e Spese", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Cashflo ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Cashflo", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
             github.com › Fine-grained token
           </a>
           .
         </li>
-        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "entrate-e-spese-dati"}</b>.</li>
+        <li>In «Repository access» scegli <i>Only select repositories</i> e seleziona solo <b>{repo || "cashflo-dati"}</b>.</li>
         <li>In «Permissions › Repository permissions» imposta <b>Contents: Read and write</b>.</li>
         <li>Premi <i>Generate token</i>, copia il token con l'icona di copia e incollalo qui sotto.</li>
       </ol>
@@ -321,7 +321,7 @@ function DataSection({ ledger, update }: { ledger: Ledger; update: (fn: (l: Ledg
           className="btn"
           onClick={() =>
             void shareOrDownload({
-              filename: `entrate-e-spese-backup-${new Date().toISOString().slice(0, 10)}.json`,
+              filename: `cashflo-backup-${new Date().toISOString().slice(0, 10)}.json`,
               content: serializeLedger(ledger),
               mime: "application/json",
             })

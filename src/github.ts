@@ -9,7 +9,7 @@ export type SyncConfig = {
 const CONFIG_KEY = "ees.sync.v1";
 
 export const DEFAULT_OWNER: string = import.meta.env.VITE_DATA_OWNER ?? "";
-export const DEFAULT_REPO: string = import.meta.env.VITE_DATA_REPO ?? "entrate-e-spese-dati";
+export const DEFAULT_REPO: string = import.meta.env.VITE_DATA_REPO ?? "cashflo-dati";
 export const DEFAULT_BRANCH: string = import.meta.env.VITE_DATA_BRANCH ?? "main";
 export const DEFAULT_PATH = "data/registro.json";
 
@@ -100,6 +100,15 @@ function explain(status: number): string {
 }
 
 export type RemoteFile = { text: string; sha: string } | null;
+
+export async function resolveRepo(c: SyncConfig): Promise<SyncConfig> {
+  const res = await fetch(`${API}/repos/${c.owner}/${c.repo}`, { headers: headers(c), cache: "no-store" });
+  if (!res.ok) return c;
+  const body = (await res.json()) as { name?: string; owner?: { login?: string } };
+  const repo = body.name ?? c.repo;
+  const owner = body.owner?.login ?? c.owner;
+  return repo === c.repo && owner === c.owner ? c : { ...c, owner, repo };
+}
 
 export async function readRemote(c: SyncConfig): Promise<RemoteFile> {
   const url = `${API}/repos/${c.owner}/${c.repo}/contents/${encodePath(c.path)}?ref=${encodeURIComponent(c.branch)}`;

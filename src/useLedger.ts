@@ -8,7 +8,7 @@ import {
   serializeLedger,
   type Ledger,
 } from "./ledger";
-import { loadConfig, readRemote, saveConfig, SyncError, writeRemote, type SyncConfig } from "./github";
+import { loadConfig, readRemote, resolveRepo, saveConfig, SyncError, writeRemote, type SyncConfig } from "./github";
 
 const LEDGER_KEY = "ees.ledger.v2";
 const DIRTY_KEY = "ees.dirty";
@@ -61,6 +61,7 @@ export function useLedger() {
   const running = useRef(false);
   const again = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+  const repoChecked = useRef(false);
 
   const commit = useCallback((next: Ledger) => {
     ledgerRef.current = next;
@@ -69,11 +70,12 @@ export function useLedger() {
   }, []);
 
   const sync = useCallback(async () => {
-    const cfg = configRef.current;
-    if (!cfg) {
+    const initial = configRef.current;
+    if (!initial) {
       setStatus({ state: "local" });
       return;
     }
+    let cfg: SyncConfig = initial;
     if (running.current) {
       again.current = true;
       return;
@@ -81,6 +83,16 @@ export function useLedger() {
     running.current = true;
     setStatus({ state: "syncing" });
     try {
+      if (!repoChecked.current) {
+        repoChecked.current = true;
+        const fixed = await resolveRepo(cfg).catch(() => cfg);
+        if (fixed !== cfg) {
+          configRef.current = fixed;
+          saveConfig(fixed);
+          setConfigState(fixed);
+          cfg = fixed;
+        }
+      }
       for (let attempt = 0; attempt < 4; attempt++) {
         const snapshot = ledgerRef.current;
         const remote = await readRemote(cfg);

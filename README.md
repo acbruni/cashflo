@@ -1,35 +1,42 @@
-# Entrate e Spese
+# Cashflo
 
-Una piccola app per tenere traccia di entrate e uscite. La uso su iPhone, iPad e Mac.
+Cashflo è un'applicazione web per la gestione delle finanze personali: registra entrate e uscite, calcola il saldo e ne mostra l'andamento nel tempo. È ottimizzata per iPhone, iPad e Mac e può essere installata sulla schermata Home come una normale app.
 
-👉 https://acbruni.github.io/entrate-e-spese/
+**Indirizzo:** https://acbruni.github.io/cashflo/
 
-Cosa fa:
+## Funzionalità
 
-- saldo totale (gli importi si possono nascondere con l'occhio)
-- storico diviso per anni e mesi, con il dettaglio di dove sono finiti i soldi
-- grafico del saldo e confronto entrate/uscite degli ultimi 12 mesi
-- voci che si ripetono ogni mese (affitto, stipendio…)
-- ricerca, esportazione in CSV e backup
+- Saldo totale, con la possibilità di nascondere gli importi
+- Storico organizzato per anni e mesi, con ripartizione delle spese per categoria
+- Grafico dell'andamento del saldo e confronto mensile tra entrate e uscite
+- Voci ricorrenti mensili (ad esempio affitto o stipendio), generate automaticamente
+- Ricerca tra tutte le voci
+- Esportazione in CSV, backup completo e importazione
+- Funzionamento offline
 
-## I dati
+## Gestione dei dati
 
-Qui c'è solo il codice, nessun dato.
+Questo repository contiene esclusivamente il codice dell'applicazione: nessun dato personale vi è memorizzato.
 
-Al primo avvio puoi scegliere se tenere i movimenti solo sul telefono oppure salvarli in una tua repo privata su GitHub. Con la seconda opzione li ritrovi su tutti i dispositivi e ogni modifica resta nella cronologia della repo. In entrambi i casi i dati non passano da nessun server esterno.
+Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 
-Per collegare GitHub:
+- **Solo sul dispositivo.** Non è richiesto alcun account; i dati possono essere esportati in qualsiasi momento.
+- **In un repository privato GitHub.** I dati vengono sincronizzati tra tutti i dispositivi e ogni modifica è registrata nella cronologia del repository.
 
-1. crea una repo privata, per esempio `entrate-e-spese-dati`
-2. crea un token "fine-grained" da https://github.com/settings/personal-access-tokens/new, dagli accesso solo a quella repo con il permesso *Contents: Read and write*
-3. nell'app vai su Impostazioni e incolla utente, nome della repo e token
+In entrambi i casi i dati non transitano da server di terze parti: restano sul dispositivo oppure vengono inviati direttamente a GitHub.
 
-Sugli altri dispositivi basta inquadrare il QR code che trovi in Impostazioni → Collega un altro dispositivo.
+### Configurazione della sincronizzazione
 
-## Installarla come app
+1. Creare un repository **privato** destinato ai dati (ad esempio `cashflo-dati`).
+2. Generare un *fine-grained personal access token* da [questa pagina](https://github.com/settings/personal-access-tokens/new), limitando l'accesso al solo repository dei dati e concedendo il permesso **Contents: Read and write**.
+3. Nell'applicazione, aprire **Impostazioni** e inserire nome utente, nome del repository e token.
 
-- iPhone/iPad: in Safari, Condividi → Aggiungi alla schermata Home
-- Mac: in Safari, File → Aggiungi al Dock
+Per configurare ulteriori dispositivi è sufficiente inquadrare il codice QR disponibile in **Impostazioni → Collega un altro dispositivo**.
+
+## Installazione
+
+- **iPhone e iPad:** in Safari, *Condividi → Aggiungi alla schermata Home*.
+- **Mac:** in Safari, *File → Aggiungi al Dock*.
 
 ## Sviluppo
 
@@ -38,4 +45,4 @@ npm install
 npm run dev
 ```
 
-Ogni push su `main` aggiorna il sito tramite GitHub Pages.
+La pubblicazione su GitHub Pages avviene automaticamente a ogni push sul branch `main`.
