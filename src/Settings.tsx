@@ -920,11 +920,8 @@ function SyncSection({
         text={`Ora i dati sono solo su questo dispositivo. Per ritrovarli anche sugli altri, collega una repository privata di GitHub chiamata ${DEFAULT_REPO}. Segui i passaggi in ordine: prima crei la repository, poi il token, e solo alla fine torni in Wallet.`}
       />
       <ul className="card mt-4 overflow-hidden">
-        <li className="flex gap-3.5 px-4 py-4">
-          <span className="settings-icon mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>
-            <Cloud size={17} />
-          </span>
-          <span className="min-w-0 flex-1">
+        <li className="px-4 py-4">
+          <span className="block min-w-0">
             <ol className="space-y-2.5">
               <li className="flex gap-2.5 text-[15px] leading-snug">
                 <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">1</span>
