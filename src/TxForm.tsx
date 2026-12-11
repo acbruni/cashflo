@@ -78,6 +78,7 @@ export function TxForm({
 
   const changeKind = (k: MoneyKind) => {
     setKind(k);
+    if (k === "entrata") setRecurring(false);
     setCategory(DEFAULT_CATEGORIES[k][0]!);
   };
 
@@ -212,17 +213,13 @@ export function TxForm({
               className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--dim)]"
             />
           </label>
-          {!editing && account === "conto" && (
+          {!editing && account === "conto" && kind === "spesa" && (
             <label className={`${row} cursor-pointer`}>
-              <span className="flex-1 text-[15px]">Ripeti ogni mese</span>
+              <span className="flex-1 text-[15px]">Abbonamento mensile</span>
               <input type="checkbox" role="switch" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} className="switch" />
             </label>
           )}
         </div>
-        {!editing && recurring && (
-          <p className="mt-1.5 px-1 text-xs text-[var(--dim)]">Si ripete ogni mese lo stesso giorno, a partire da questa data. Lo trovi in Conto, tra gli abbonamenti e le spese ricorrenti.</p>
-        )}
-
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
         <button type="submit" className="sr-only">Aggiungi</button>
       </form>

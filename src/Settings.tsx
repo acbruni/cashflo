@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react
 import qrcode from "qrcode-generator";
 import {
   Check,
+  CircleHelp,
   Cloud,
   Copy,
   Download,
@@ -112,10 +113,34 @@ export function SettingsSheet({
       <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />
       <BalanceSection ledger={ledger} update={update} hidden={hidden} />
       <DataSection ledger={ledger} update={update} />
-      <p className="mt-6 text-center text-xs text-[var(--dim)]">
-        Cashflo · i dati restano sul dispositivo e, se collegata, nella tua repo GitHub.
-      </p>
+      <HelpSection />
     </Sheet>
+  );
+}
+
+const HELP: [string, string][] = [
+  ["Conto", "I movimenti digitali. Tocca Aggiungi movimento per un'entrata o un'uscita."],
+  ["Abbonamenti", "Le uscite fisse, mensili o annuali, si registrano da sole a ogni scadenza. Nel grafico la linea tratteggiata è il saldo previsto."],
+  ["Contanti", "Prelievo sposta soldi dal conto ai contanti, Versamento li riporta sul conto. Il totale non cambia."],
+  ["Budget", "Dai un nome e una cifra, per esempio Regali 50 €. Le uscite con quella categoria la consumano e vedi quanto resta o di quanto sfori."],
+  ["Storico", "Tocca un anno, poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
+  ["Importi", "L'occhio nasconde o mostra le cifre."],
+  ["Sincronizzazione", "La nuvola aggiorna i dati con la tua repo GitHub; succede anche da sola all'apertura e ogni pochi minuti."],
+  ["Sul computer", "Tasti 1, 2 e 3 per le sezioni, N per un nuovo movimento, / per cercare, H per nascondere gli importi."],
+];
+
+function HelpSection() {
+  return (
+    <Section title="Come si usa" icon={<CircleHelp size={15} aria-hidden />}>
+      <dl className="space-y-2.5 text-sm">
+        {HELP.map(([k, v]) => (
+          <div key={k}>
+            <dt className="font-semibold">{k}</dt>
+            <dd className="text-[var(--dim)]">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
@@ -214,7 +239,7 @@ function SyncSection({
   return (
     <Section title="Sincronizzazione con GitHub" icon={<Cloud size={15} aria-hidden />}>
       <p className="text-sm text-[var(--dim)]">
-        Ora i dati sono salvati solo su questo dispositivo. Collega una tua repo privata di GitHub (gratis) per salvarli lì e ritrovarli su tutti i tuoi dispositivi. Solo tu potrai vederli.
+        Ora i dati sono solo su questo dispositivo. Collega una repo privata di GitHub per averli ovunque.
       </p>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>

@@ -189,7 +189,7 @@ export function ChartCard({
   const totOut = months.reduce((s, m) => s + m.uscite, 0);
   const hm = hoverMese !== null ? months[hoverMese] : undefined;
   const money = (v: number) => (hidden ? HIDDEN : eur.format(v));
-  const horizonLabel = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long" }).format(parse(daily.horizonEnd));
+  const horizonLabel = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(parse(daily.horizonEnd));
 
   return (
     <section aria-label="Grafici" className="card p-4">
@@ -322,8 +322,8 @@ export function ChartCard({
         <svg width="18" height="4" aria-hidden><line x1="0" y1="2" x2="18" y2="2" stroke={forecastColor} strokeWidth="2.2" strokeDasharray="5 4" /></svg>
         <span className="truncate">
           {daily.scheduled > 0
-            ? <>{/^(1|8|11)\b/.test(horizonLabel) ? "Previsto l'" : "Previsto il "}{horizonLabel}: <b className="tabular-nums" style={{ color: forecastColor }}>{money(daily.forecastEnd)}</b> · {daily.scheduled} {daily.scheduled === 1 ? "programmato" : "programmati"}</>
-            : <>Nessun addebito programmato fino al {horizonLabel}</>}
+            ? <>Previsto {horizonLabel}: <b className="tabular-nums" style={{ color: forecastColor }}>{money(daily.forecastEnd)}</b></>
+            : <>Previsto {horizonLabel}: <b className="tabular-nums">{money(daily.forecastEnd)}</b></>}
         </span>
       </p>
 

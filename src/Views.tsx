@@ -120,7 +120,7 @@ function CardTitle({ icon, title, action }: { icon: ReactNode; title: string; ac
   );
 }
 
-function AddCard({ title, subtitle, onClick }: { title: string; subtitle: string; onClick: () => void }) {
+function AddCard({ title, onClick }: { title: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="card add-card mb-6 flex w-full items-center gap-3 px-4 py-3.5 text-left">
       <span
@@ -131,7 +131,6 @@ function AddCard({ title, subtitle, onClick }: { title: string; subtitle: string
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-base font-semibold">{title}</span>
-        <span className="block text-sm text-[var(--dim)]">{subtitle}</span>
       </span>
       <ChevronRight size={20} aria-hidden className="shrink-0 text-[var(--dim)]" />
     </button>
@@ -193,12 +192,11 @@ export function AccountView(p: ViewProps) {
   const rules = useMemo(
     () =>
       liveRules(ledger)
-        .filter((r) => r.active && accountOf(r) === "conto")
+        .filter((r) => r.active && r.kind === "spesa" && accountOf(r) === "conto")
         .sort((a, b) => (nextDateOf(a) ?? "9").localeCompare(nextDateOf(b) ?? "9")),
     [ledger],
   );
-  const monthlyOut = rules.filter((r) => r.kind === "spesa").reduce((s, r) => s + monthlyCost(r), 0);
-  const monthlyIn = rules.filter((r) => r.kind === "entrata").reduce((s, r) => s + monthlyCost(r), 0);
+  const monthlyOut = rules.reduce((s, r) => s + monthlyCost(r), 0);
   const horizon = shiftDay(today, 30);
   const next30 = useMemo(() => {
     const occ = upcoming(ledger, "conto", horizon).map((o) => ({ key: `${o.rule.id}${o.date}`, date: o.date, name: o.rule.note || o.rule.category, cents: o.kind === "entrata" ? o.amountCents : -o.amountCents, recurring: true }));
@@ -223,30 +221,22 @@ export function AccountView(p: ViewProps) {
             </p>
           </Hero>
 
-          <section aria-label="Abbonamenti e ricorrenti" className="card overflow-hidden">
-            <div className="px-4 pb-2 pt-4">
+          <section aria-label="Abbonamenti" className="card overflow-hidden">
+            <div className="px-4 pb-3 pt-4">
               <CardTitle
                 icon={<Repeat size={17} aria-hidden />}
-                title="Abbonamenti e ricorrenti"
+                title="Abbonamenti"
                 action={
-                  <button type="button" onClick={() => p.onRule(null)} className="btn !py-1.5 text-sm">
-                    <Plus size={15} aria-hidden /> Aggiungi
-                  </button>
+                  <span className="flex items-center gap-2">
+                    {rules.length > 0 && <span className="text-sm tabular-nums text-[var(--dim)]">{fmt(monthlyOut, hidden)}/mese</span>}
+                    <button type="button" onClick={() => p.onRule(null)} aria-label="Nuovo abbonamento" className="icon-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-alt)]">
+                      <Plus size={17} aria-hidden />
+                    </button>
+                  </span>
                 }
               />
-              {rules.length > 0 && (
-                <p className="mt-1 text-sm text-[var(--dim)]">
-                  {monthlyOut > 0 && <>Costano <b className="text-[var(--expense)]">{fmt(monthlyOut, hidden)}</b> al mese</>}
-                  {monthlyOut > 0 && monthlyIn > 0 && " · "}
-                  {monthlyIn > 0 && <>entrano <b className="text-[var(--accent)]">{fmt(monthlyIn, hidden)}</b> al mese</>}
-                </p>
-              )}
             </div>
-            {rules.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-[var(--dim)]">
-                Registra qui abbonamenti, affitto, rate e stipendio: vengono aggiunti da soli a ogni scadenza e il grafico mostra come cambierà il saldo.
-              </p>
-            ) : (
+            {rules.length > 0 && (
               <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
                 {rules.map((r) => <RuleRow key={r.id} rule={r} hidden={hidden} onClick={() => p.onRule(r)} />)}
               </ul>
@@ -260,7 +250,7 @@ export function AccountView(p: ViewProps) {
               action={next30.length > 0 ? <span className="font-display text-lg font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : next30Total < 0 ? "var(--expense)" : "var(--accent)" }}>{fmtSigned(next30Total, hidden)}</span> : undefined}
             />
             {next30.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--dim)]">Nessun addebito programmato.</p>
+              <p className="mt-2 text-sm text-[var(--dim)]">Nessun addebito.</p>
             ) : (
               <ul className="mt-2 space-y-1.5">
                 {next30.slice(0, 6).map((x) => (
@@ -278,10 +268,10 @@ export function AccountView(p: ViewProps) {
       }
       main={
         <>
-          <ChartCard ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} forecast title="Saldo del conto e previsione" />
+          <ChartCard ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} forecast title="Andamento" />
           <div className="pt-2">
-            <AddCard title="Aggiungi movimento" subtitle="Entrata o uscita sul conto" onClick={() => p.onAdd("spesa", "conto")} />
-            <HistorySection ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="Nessun movimento sul conto." />
+            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto")} />
+            <HistorySection ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
           </div>
         </>
       }
@@ -309,7 +299,7 @@ export function CashView(p: ViewProps) {
     <PageLayout
       side={
         <>
-          <Hero label="Contanti nel portafoglio" cents={balance} hidden={hidden} setHidden={p.setHidden}>
+          <Hero label="Contanti" cents={balance} hidden={hidden} setHidden={p.setHidden}>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <Stat label={`Spesi · ${m}`} cents={month.spent} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
               <Stat label={`Prelevati · ${m}`} cents={month.withdrawn} hidden={hidden} tone="neutral" icon={<ArrowDownToLine size={14} aria-hidden />} />
@@ -322,24 +312,15 @@ export function CashView(p: ViewProps) {
                 <ArrowUpFromLine size={16} aria-hidden /> Versamento
               </button>
             </div>
-            <button type="button" onClick={p.onSettings} className="mt-3 px-1 text-xs text-[var(--dim)] underline-offset-2 hover:underline">
-              Contanti di partenza: {fmt(ledger.initialCashCents, hidden)}
-            </button>
           </Hero>
-          <section className="card p-4 text-sm text-[var(--dim)]">
-            <CardTitle icon={<Banknote size={17} aria-hidden />} title="Come funziona" />
-            <p className="mt-2">
-              Qui tieni separato il denaro liquido. Un <b className="text-[var(--text)]">prelievo</b> sposta soldi dal conto ai contanti, un <b className="text-[var(--text)]">versamento</b> li riporta sul conto: il saldo totale non cambia. Le spese in contanti scalano solo i contanti e contano nei budget.
-            </p>
-          </section>
         </>
       }
       main={
         <>
-          <ChartCard ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} title="Andamento dei contanti" />
+          <ChartCard ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} title="Andamento" />
           <div className="pt-2">
-            <AddCard title="Aggiungi movimento" subtitle="Entrata o uscita in contanti" onClick={() => p.onAdd("spesa", "contanti")} />
-            <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="Nessun movimento in contanti. Registra un prelievo o una spesa per iniziare." />
+            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "contanti")} />
+            <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
           </div>
         </>
       }
@@ -347,73 +328,47 @@ export function CashView(p: ViewProps) {
   );
 }
 
-const longDate = (iso: string) => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long" }).format(new Date(`${iso}T00:00:00`));
-
-function periodText(s: BudgetStatus) {
-  if (s.monthly) return `Ogni mese · ${monthName(s.from.slice(0, 7)).toLowerCase()}`;
-  const dal = (iso: string) => (/^(1|8|11) /.test(longDate(iso)) ? `Dall'${longDate(iso)}` : `Dal ${longDate(iso)}`);
-  const al = (iso: string) => (/^(1|8|11) /.test(longDate(iso)) ? `all'${longDate(iso)}` : `al ${longDate(iso)}`);
-  if (s.phase === "futuro") return `${dal(s.from)}${s.to ? ` ${al(s.to)}` : ""}`;
-  if (!s.to) return `${dal(s.from)}, senza scadenza`;
-  if (s.phase === "concluso") return `${dal(s.from)} ${al(s.to)}`;
-  const days = Math.round((new Date(`${s.to}T00:00:00`).getTime() - new Date(`${todayLocal()}T00:00:00`).getTime()) / 86_400_000);
-  return days === 0 ? "Scade oggi" : days === 1 ? "Scade domani" : `Fino ${al(s.to)} · ${days} giorni`;
-}
-
 function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boolean; onEdit: () => void; onAdd: () => void }) {
   const [open, setOpen] = useState(false);
   const left = s.limit - s.spent;
   const over = left < 0;
-  const color = s.state === "sforato" ? "var(--expense)" : s.state === "attenzione" ? "var(--expense)" : "var(--accent)";
-  const ended = s.phase === "concluso";
+  const color = over ? "var(--expense)" : "var(--accent)";
   return (
     <li className="card overflow-hidden">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="row-btn block w-full p-4 text-left">
-        <span className="flex items-start gap-3">
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">{s.label}</span>
-            <span className="block truncate text-[13px] text-[var(--dim)]">{periodText(s)}</span>
-          </span>
+        <span className="flex items-baseline gap-3">
+          <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{s.label}</span>
           <span className="shrink-0 text-right">
-            <span className="font-display block text-xl font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : over ? "var(--expense)" : "var(--text)" }}>
+            <span className="text-[12px] text-[var(--dim)]">{over ? "sforato di " : "restano "}</span>
+            <span className="font-display text-xl font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : over ? "var(--expense)" : "var(--text)" }}>
               {fmt(Math.abs(left), hidden)}
-            </span>
-            <span className="block text-[12px]" style={{ color: over ? "var(--expense)" : "var(--dim)" }}>
-              {over ? "oltre il budget" : ended ? "avanzati" : "restano"}
             </span>
           </span>
         </span>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--surface-alt)]" aria-hidden>
           <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(s.spent > 0 ? 3 : 0, s.ratio * 100))}%`, background: hidden ? "var(--dim)" : color, opacity: hidden ? 0.35 : 1 }} />
         </div>
-        <span className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--dim)]">
-          <span><b className="text-[var(--text)]">{fmt(s.spent, hidden)}</b> spesi di {fmt(s.limit, hidden)}</span>
-          {ended ? (
-            <span className="font-medium" style={{ color: over ? "var(--expense)" : "var(--accent)" }}>{over ? "Sforato" : "Rispettato"}</span>
-          ) : (
-            <ChevronRight size={16} aria-hidden className="transition-transform" style={open ? { transform: "rotate(90deg)" } : undefined} />
-          )}
+        <span className="mt-2 block text-[13px] tabular-nums text-[var(--dim)]">
+          {fmt(s.spent, hidden)} di {fmt(s.limit, hidden)}
         </span>
       </button>
       {open && (
         <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
-          {s.txs.length === 0 ? (
-            <p className="text-sm text-[var(--dim)]">Ancora nessuna spesa{s.label !== "Tutte le uscite" ? ` nella categoria «${s.label}»` : ""}.</p>
-          ) : (
-            <ul className="space-y-1.5">
+          {s.txs.length > 0 && (
+            <ul className="mb-3 space-y-1.5">
               {s.txs.slice(0, 8).map((t) => (
                 <li key={t.id} className="flex items-center gap-3 text-sm">
                   <span className="w-14 shrink-0 tabular-nums text-[var(--dim)]">{shortDate(t.date)}</span>
-                  <span className="min-w-0 flex-1 truncate">{t.note || t.category}{accountOf(t) === "contanti" ? " · contanti" : ""}</span>
+                  <span className="min-w-0 flex-1 truncate">{t.note || t.category}</span>
                   <span className="shrink-0 tabular-nums">{fmt(t.amountCents, hidden)}</span>
                 </li>
               ))}
-              {s.txs.length > 8 && <li className="text-xs text-[var(--dim)]">e altre {s.txs.length - 8}</li>}
+              {s.txs.length > 8 && <li className="text-xs text-[var(--dim)]">+{s.txs.length - 8}</li>}
             </ul>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {!ended && s.budget.category !== ALL_EXPENSES && (
-              <button type="button" onClick={onAdd} className="btn"><Plus size={15} aria-hidden /> Aggiungi spesa</button>
+          <div className="flex flex-wrap gap-2">
+            {s.budget.category !== ALL_EXPENSES && (
+              <button type="button" onClick={onAdd} className="btn"><Plus size={15} aria-hidden /> Spesa</button>
             )}
             <button type="button" onClick={onEdit} className="btn">Modifica</button>
           </div>
@@ -426,70 +381,33 @@ function BudgetCard({ s, hidden, onEdit, onAdd }: { s: BudgetStatus; hidden: boo
 export function BudgetView(p: ViewProps) {
   const { ledger, hidden } = p;
   const status = useMemo(() => budgetStatus(ledger), [ledger, p.monthKey]);
-  const [showEnded, setShowEnded] = useState(false);
-  const current = status.filter((s) => s.phase !== "concluso");
-  const ended = status.filter((s) => s.phase === "concluso");
-  const active = status.filter((s) => s.phase === "attivo");
-  const left = active.reduce((a, s) => a + Math.max(0, s.limit - s.spent), 0);
-  const overCount = active.filter((s) => s.state === "sforato").length;
 
   if (status.length === 0) {
     return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <section className="card p-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-            <Target size={28} aria-hidden />
-          </span>
-          <h2 className="mt-4 text-lg font-semibold">Quanto vuoi spendere?</h2>
-          <p className="mt-2 text-sm text-[var(--dim)]">
-            Metti da parte una cifra per qualcosa, per esempio 50 € per i regali di Natale, e guarda se riesci a restarci dentro. Puoi anche fissare un tetto che si rinnova ogni mese, come 400 € di spesa.
-          </p>
-          <button type="button" onClick={() => p.onBudget(null)} className="btn-primary mt-5">
-            <Plus size={18} aria-hidden /> Crea un budget
-          </button>
-        </section>
+      <div className="mx-auto max-w-md pt-6 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+          <Target size={28} aria-hidden />
+        </span>
+        <p className="mt-3 text-[var(--dim)]">Nessun budget</p>
+        <button type="button" onClick={() => p.onBudget(null)} className="btn-primary mt-4">
+          <Plus size={18} aria-hidden /> Nuovo budget
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:items-start lg:gap-8">
-        <Hero label="Ti restano da spendere" cents={left} hidden={hidden} setHidden={p.setHidden}>
-          <p className="mt-2 text-sm text-[var(--dim)]">
-            {active.length === 1 ? "In 1 budget attivo" : `In ${active.length} budget attivi`}
-            {overCount > 0 && <> · <span className="font-medium text-[var(--expense)]">{overCount === 1 ? "1 sforato" : `${overCount} sforati`}</span></>}
-          </p>
-          <button type="button" onClick={() => p.onBudget(null)} className="btn-primary add-inline mt-4 w-full">
-            <Plus size={18} aria-hidden /> Nuovo budget
-          </button>
-        </Hero>
-        <div className="min-w-0 space-y-5">
-      {current.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {current.map((s) => (
-            <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} />
-          ))}
-        </ul>
-      )}
-
-      {ended.length > 0 && (
-        <section aria-label="Budget conclusi">
-          <button type="button" onClick={() => setShowEnded((v) => !v)} aria-expanded={showEnded} className="section-title flex w-full items-center gap-2 px-1 text-base font-semibold">
-            Conclusi <span className="text-sm font-normal text-[var(--dim)]">{ended.length}</span>
-            <ChevronRight size={16} aria-hidden className="text-[var(--dim)] transition-transform" style={showEnded ? { transform: "rotate(90deg)" } : undefined} />
-          </button>
-          {showEnded && (
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {ended.map((s) => (
-                <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-        </div>
+    <div className="space-y-4">
+      <div className="add-inline flex justify-end">
+        <button type="button" onClick={() => p.onBudget(null)} className="btn-primary">
+          <Plus size={18} aria-hidden /> Nuovo budget
+        </button>
       </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {status.map((s) => (
+          <BudgetCard key={s.budget.id} s={s} hidden={hidden} onEdit={() => p.onBudget(s.budget)} onAdd={() => p.onAddTo(s.budget.category)} />
+        ))}
+      </ul>
     </div>
   );
 }

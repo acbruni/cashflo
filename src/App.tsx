@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Cloud, CloudOff, LoaderCircle, RefreshCw, Search, Settings, TriangleAlert, X } from "lucide-react";
+import { Cloud, CloudOff, LoaderCircle, Search, Settings, TriangleAlert, X } from "lucide-react";
 import { BudgetForm, RuleForm, TransferForm, type BudgetDraft, type RuleDraft, type TransferDraft } from "./Forms";
 import { liveBudgets, liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
@@ -11,10 +11,10 @@ import { fmtSigned, Sheet } from "./ui";
 import { useLedger, type SyncStatus } from "./useLedger";
 import { AccountView, BudgetView, CashView, Fab, TABS, type Tab, type ViewProps } from "./Views";
 
-const PAGE: Record<Tab, { title: string; subtitle: string }> = {
-  conto: { title: "Conto", subtitle: "Movimenti digitali, abbonamenti e previsioni" },
-  contanti: { title: "Contanti", subtitle: "Il denaro liquido, separato dal conto" },
-  budget: { title: "Budget", subtitle: "Quanto vuoi spendere, e se ci stai dentro" },
+const PAGE: Record<Tab, { title: string }> = {
+  conto: { title: "Conto" },
+  contanti: { title: "Contanti" },
+  budget: { title: "Budget" },
 };
 
 const readTab = (): Tab => {
@@ -306,30 +306,14 @@ export function App() {
               </picture>
               {PAGE[tab].title}
             </h1>
-            <p className="text-sm text-[var(--dim)]">{PAGE[tab].subtitle}</p>
           </div>
-          {config && (
-            <button type="button" onClick={onSync} className="hidden shrink-0 items-center gap-1.5 pb-0.5 text-xs text-[var(--dim)] sm:flex">
-              <RefreshCw size={13} aria-hidden /> {sync.text}
-            </button>
-          )}
         </div>
-
-        {!config && rows.length > 0 && (
-          <button type="button" onClick={() => setSettingsOpen(true)} className="mb-4 flex w-full items-center gap-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-3 text-left text-sm">
-            <CloudOff size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
-            <span className="min-w-0 flex-1">I movimenti sono salvati solo su questo dispositivo. <b>Collega GitHub</b> per averli ovunque.</span>
-          </button>
-        )}
 
         <div key={tab} className="view">
                     {tab === "conto" && <AccountView {...viewProps} />}
           {tab === "contanti" && <CashView {...viewProps} />}
           {tab === "budget" && <BudgetView {...viewProps} />}
         </div>
-        <p className="mt-8 hidden px-1 text-xs text-[var(--dim)] lg:block">
-          Scorciatoie: <kbd>1</kbd>–<kbd>3</kbd> sezioni · <kbd>N</kbd> nuovo movimento · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra o nascondi gli importi
-        </p>
       </main>
 
       {fab}
@@ -419,23 +403,20 @@ export function App() {
         <Sheet title="Benvenuto in Cashflo" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
             <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
-            <p className="mt-4 text-center">Conto, contanti, abbonamenti e budget in un unico posto, con lo storico mese per mese.</p>
-            <p className="mt-4 font-semibold">Dove vuoi salvare i tuoi movimenti?</p>
+            <p className="mt-4 text-center font-semibold">Dove salvare i movimenti?</p>
             <button type="button" onClick={() => closeWelcome(false)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--bg)] p-4 text-left">
               <CloudOff size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--dim)]" />
               <span>
                 <span className="block font-semibold">Solo su questo dispositivo</span>
-                <span className="block text-sm text-[var(--dim)]">Nessun account. Puoi fare un backup quando vuoi e collegare GitHub più avanti.</span>
               </span>
             </button>
             <button type="button" onClick={() => closeWelcome(true)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--accent-soft)] p-4 text-left">
               <Cloud size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent)]" />
               <span>
                 <span className="block font-semibold">Nella mia repo privata di GitHub</span>
-                <span className="block text-sm text-[var(--dim)]">Gratis. Ritrovi gli stessi dati su tutti i tuoi dispositivi, con la cronologia di ogni modifica. Solo tu puoi vederli.</span>
+                <span className="block text-sm text-[var(--dim)]">Sincronizzati su tutti i dispositivi</span>
               </span>
             </button>
-            <p className="mt-4 text-center text-xs text-[var(--dim)]">I tuoi dati non passano mai da altri server: restano sul dispositivo o vanno direttamente nella tua repo.</p>
           </div>
         </Sheet>
       )}
@@ -466,8 +447,6 @@ export function App() {
       {modal?.type === "budget" && (
         <BudgetForm
           editing={modal.editing}
-          monthlyTaken={budgets.filter((b) => b.every !== "una").map((b) => b.category)}
-          categories={[...new Set([...DEFAULT_CATEGORIES.spesa, ...usedCategories.spesa])].sort((a, b) => a.localeCompare(b, "it"))}
           onSave={(d) => saveBudget(d, modal.editing)}
           onDelete={modal.editing ? () => { const id = modal.editing!.id; update((l) => ({ ...l, budgets: l.budgets.map((b) => (b.id === id ? { ...b, deleted: true, updatedAt: Date.now() } : b)) })); done(); } : null}
           onClose={() => setModal(null)}
