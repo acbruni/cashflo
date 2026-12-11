@@ -206,5 +206,17 @@ export function useLedger() {
     }
   }, [monthKey, commit, scheduleSync]);
 
+  useEffect(() => {
+    const OLD = "Spesa alimentare";
+    const l = ledgerRef.current;
+    if (!l.transactions.some((t) => t.category === OLD) && !l.rules.some((r) => r.category === OLD)) return;
+    const now = Date.now();
+    update((cur) => ({
+      ...cur,
+      transactions: cur.transactions.map((t) => (t.category === OLD ? { ...t, category: "Spesa", updatedAt: now } : t)),
+      rules: cur.rules.map((r) => (r.category === OLD ? { ...r, category: "Spesa", updatedAt: now } : r)),
+    }));
+  }, [update, ledger]);
+
   return { ledger, update, config, setConfig, status, syncNow: sync, monthKey };
 }

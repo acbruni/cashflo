@@ -5,7 +5,7 @@ import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./u
 
 export const DEFAULT_CATEGORIES: Record<Kind, string[]> = {
   entrata: ["Stipendio", "Extra", "Rimborsi", "Altro"],
-  spesa: ["Spesa alimentare", "Casa", "Trasporti", "Salute", "Svago", "Abbigliamento", "Altro"],
+  spesa: ["Spesa", "Casa", "Trasporti", "Salute", "Svago", "Abbigliamento", "Altro"],
 };
 
 const NEW_CATEGORY = "__nuova__";
@@ -94,7 +94,7 @@ export function TxForm({
       <button type="button" onClick={onClose} className="justify-self-start px-1 py-2 text-[17px]" style={{ color: accent }}>
         Annulla
       </button>
-      <h2 className="text-[17px] font-semibold">{editing ? "Modifica voce" : "Nuova voce"}</h2>
+      <h2 className="text-[17px] font-semibold">{editing ? "Modifica movimento" : "Nuovo movimento"}</h2>
       <button
         type="button"
         onClick={() => submit()}
@@ -110,10 +110,10 @@ export function TxForm({
   const row = "flex min-h-[46px] items-center gap-3 px-4";
 
   return (
-    <Sheet title={editing ? "Modifica voce" : "Nuova voce"} onClose={onClose} header={header}>
+    <Sheet title={editing ? "Modifica movimento" : "Nuovo movimento"} onClose={onClose} header={header}>
       <form onSubmit={submit} className="pt-2">
         <Segmented
-          label="Tipo di voce"
+          label="Tipo di movimento"
           value={kind}
           onChange={changeKind}
           options={[

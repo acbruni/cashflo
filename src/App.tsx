@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
   Cloud,
   CloudOff,
   Eye,
@@ -112,7 +113,7 @@ function TxRow({
       )}
       {open && confirm && (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
-          <span className="text-sm">Eliminare questa voce?</span>
+          <span className="text-sm">Eliminare questo movimento?</span>
           <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={onDelete}>Sì, elimina</button>
           <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
         </div>
@@ -291,7 +292,7 @@ export function App() {
           </section>
         )}
         <div className="mt-4 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">{list.length} {list.length === 1 ? "voce" : "voci"}</h3>
+          <h3 className="text-sm font-semibold">{list.length} {list.length === 1 ? "movimento" : "movimenti"}</h3>
           <div className="flex gap-1" role="group" aria-label="Filtra per tipo">
             {([["tutte", "Tutte"], ["entrata", "Entrate"], ["spesa", "Spese"]] as const).map(([v, label]) => (
               <button
@@ -309,7 +310,7 @@ export function App() {
         </div>
         {shown.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--dim)]">
-            {list.length === 0 ? `Nessuna voce in ${monthLabel(month).toLowerCase()}: aggiungi la prima con «Nuova voce».` : "Nessuna voce con questo filtro."}
+            {list.length === 0 ? `Nessun movimento in ${monthLabel(month).toLowerCase()}: aggiungi il primo con «Aggiungi movimento».` : "Nessun movimento con questo filtro."}
           </p>
         ) : (
           <ul className="card mt-2 divide-y divide-[var(--border)]">
@@ -440,7 +441,7 @@ export function App() {
       </div>
       {rows.length === 0 && (
         <p className="mt-3 px-1 text-sm text-[var(--dim)]">
-          Non hai ancora registrato nessuna voce. Tocca «Nuova voce» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
+          Non hai ancora registrato nessun movimento. Tocca «Aggiungi movimento» per iniziare, oppure importa un CSV o un backup dalle Impostazioni.
         </p>
       )}
     </section>
@@ -448,7 +449,7 @@ export function App() {
 
   return (
     <div className="min-h-[100lvh] text-[var(--text)]">
-      <header className="sticky top-0 z-30 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-6">
+      <header className="header-fade sticky top-0 z-30 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-6">
         <div className="topbar mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="./logo.png" alt="" className="h-9 w-9 shrink-0 rounded-[10px] shadow-sm" />
@@ -469,7 +470,7 @@ export function App() {
         <div className="mx-auto max-w-6xl px-4 pt-3 lg:px-8">
           <button type="button" onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-3 text-left text-sm">
             <CloudOff size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
-            <span className="min-w-0 flex-1">Le voci sono salvate solo su questo dispositivo. <b>Collega GitHub</b> per averle ovunque.</span>
+            <span className="min-w-0 flex-1">I movimenti sono salvati solo su questo dispositivo. <b>Collega GitHub</b> per averle ovunque.</span>
           </button>
         </div>
       )}
@@ -478,12 +479,18 @@ export function App() {
         <div className="space-y-4 lg:sticky lg:top-[calc(env(safe-area-inset-top)+4.5rem)] lg:self-start">
           {hero}
           <ChartCard rows={rows} initialCents={ledger.initialBalanceCents} hidden={hidden} monthKey={monthKey} />
-          <p className="hidden px-1 text-xs text-[var(--dim)] lg:block">Scorciatoie: <kbd>N</kbd> nuova voce · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra/nascondi importi</p>
+          <p className="hidden px-1 text-xs text-[var(--dim)] lg:block">Scorciatoie: <kbd>N</kbd> nuovo movimento · <kbd>/</kbd> cerca · <kbd>H</kbd> mostra/nascondi importi</p>
         </div>
         <div className="min-w-0">
-          <button type="button" onClick={() => openAdd("spesa")} className="fab fab-in mb-6 w-full">
-            <span className="fab-icon"><Plus size={20} aria-hidden /></span>
-            Nuova voce
+          <button type="button" onClick={() => openAdd("spesa")} className="card add-card mb-6 flex w-full items-center gap-3 px-4 py-3.5 text-left">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] shadow-sm">
+              <Plus size={21} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Aggiungi movimento</span>
+              <span className="block text-sm text-[var(--dim)]">Entrata o uscita</span>
+            </span>
+            <ChevronRight size={20} aria-hidden className="shrink-0 text-[var(--dim)]" />
           </button>
           {storico}
         </div>
@@ -494,7 +501,7 @@ export function App() {
           <div className="sheet-panel flex h-full w-full flex-col bg-[var(--bg)] sm:h-auto sm:max-h-[75vh] sm:max-w-2xl sm:rounded-[22px] sm:bg-[var(--surface)] sm:shadow-2xl">
             <div className="flex items-center gap-2 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4">
               <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Cerca in tutte le voci</span>
+                <span className="sr-only">Cerca in tutti i movimenti</span>
                 <Search size={17} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--dim)]" />
                 <input
                   autoFocus
@@ -513,9 +520,9 @@ export function App() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {query.trim() === "" ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Cerca in tutte le voci, di tutti gli anni.</p>
+                <p className="mt-6 text-center text-sm text-[var(--dim)]">Cerca in tutti i movimenti, di tutti gli anni.</p>
               ) : searchResults.length === 0 ? (
-                <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessuna voce trovata.</p>
+                <p className="mt-6 text-center text-sm text-[var(--dim)]">Nessun movimento trovato.</p>
               ) : (
                 <>
                   <p className="mt-2 text-xs text-[var(--dim)]">
@@ -535,7 +542,7 @@ export function App() {
         <Sheet title="Benvenuto in Cashflo" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
             <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
-            <p className="mt-4 text-center">Il tuo registro di entrate e spese: saldo, storico mese per mese, grafici e voci ricorrenti.</p>
+            <p className="mt-4 text-center">Il tuo registro di entrate e spese: saldo, storico mese per mese, grafici e movimenti ricorrenti.</p>
             <p className="mt-4 font-semibold">Dove vuoi salvare i tuoi movimenti?</p>
             <button type="button" onClick={() => closeWelcome(false)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--bg)] p-4 text-left">
               <CloudOff size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--dim)]" />

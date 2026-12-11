@@ -259,9 +259,9 @@ function BalanceSection({ ledger, update, hidden }: { ledger: Ledger; update: (f
 function RulesSection({ ledger, update, hidden }: { ledger: Ledger; update: (fn: (l: Ledger) => Ledger) => void; hidden: boolean }) {
   const rules = ledger.rules.filter((r) => r.active && !r.deleted);
   return (
-    <Section title="Voci ricorrenti" icon={<Repeat size={15} aria-hidden />}>
+    <Section title="Movimenti ricorrenti" icon={<Repeat size={15} aria-hidden />}>
       {rules.length === 0 ? (
-        <p className="text-sm text-[var(--dim)]">Nessuna voce mensile attiva. Attiva «Ripeti ogni mese» quando aggiungi una voce.</p>
+        <p className="text-sm text-[var(--dim)]">Nessun movimento mensile attivo. Attiva «Ripeti ogni mese» quando aggiungi un movimento.</p>
       ) : (
         <ul className="divide-y divide-[var(--border)]">
           {rules.map((r) => (
@@ -298,12 +298,12 @@ function DataSection({ ledger, update }: { ledger: Ledger; update: (fn: (l: Ledg
       if (/\.json$/i.test(file.name) || text.trim().startsWith("{")) {
         const incoming = parseLedger(JSON.parse(text));
         update((l) => mergeLedgers(l, incoming));
-        setMsg(`Importate ${incoming.transactions.length} voci e ${incoming.rules.length} ricorrenze.`);
+        setMsg(`Importati ${incoming.transactions.length} movimenti e ${incoming.rules.length} ricorrenze.`);
       } else {
         const txs = parseCsv(text);
-        if (txs.length === 0) throw new Error("Nessuna voce trovata nel CSV");
+        if (txs.length === 0) throw new Error("Nessun movimento trovato nel CSV");
         update((l) => ({ ...l, transactions: [...l.transactions, ...txs] }));
-        setMsg(`Importate ${txs.length} voci dal CSV.`);
+        setMsg(`Importati ${txs.length} movimenti dal CSV.`);
       }
     } catch (e) {
       setMsg(`Importazione non riuscita: ${e instanceof Error ? e.message : "file non valido"}.`);
@@ -345,7 +345,7 @@ function DataSection({ ledger, update }: { ledger: Ledger; update: (fn: (l: Ledg
         />
       </div>
       <p className="mt-2 text-xs text-[var(--dim)]">
-        L'importazione aggiunge le voci a quelle esistenti. Accetta il CSV esportato dall'app e il backup JSON (anche quello della vecchia versione).
+        L'importazione aggiunge i movimenti a quelli esistenti. Accetta il CSV esportato dall'app e il backup JSON (anche quello della vecchia versione).
       </p>
       {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
     </Section>
