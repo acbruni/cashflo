@@ -17,8 +17,13 @@ export const platform: Platform = (() => {
 
 export const isAndroid = platform === "android";
 
+export const standalone =
+  (typeof matchMedia !== "undefined" && matchMedia("(display-mode: standalone)").matches) ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 export function applyPlatform() {
   document.documentElement.dataset.platform = platform;
+  document.documentElement.dataset.display = standalone ? "app" : "browser";
   if (platform !== "android") return;
   const colors: Record<string, string> = { light: "#f4f9f4", dark: "#101512" };
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {

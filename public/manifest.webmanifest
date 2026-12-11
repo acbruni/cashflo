@@ -1,6 +1,6 @@
 {
-  "name": "Cashflo",
-  "short_name": "Cashflo",
+  "name": "Wallet",
+  "short_name": "Wallet",
   "description": "Conto, contanti, abbonamenti e budget sempre sotto controllo.",
   "lang": "it",
   "start_url": "./",

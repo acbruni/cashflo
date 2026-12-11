@@ -1,17 +1,25 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 import {
+  Banknote,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
   Cloud,
+  Code,
   Copy,
   Download,
   ExternalLink,
   FileJson,
+  Landmark,
   LogOut,
   QrCode,
   RefreshCw,
-  Settings,
+  Search,
+  ShieldCheck,
   Upload,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_BRANCH,
@@ -66,49 +74,226 @@ export function buildCsv(l: Ledger): ExportFile {
       ].join(";"),
     ),
   ];
-  return { filename: `cashflo-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
+  return { filename: `wallet-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
 }
 
-function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+function Section({ children }: { title?: string; icon?: ReactNode; children: ReactNode }) {
+  return <div className="rounded-2xl bg-[var(--bg)] p-4">{children}</div>;
+}
+
+function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mt-5 first:mt-1">
-      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[var(--dim)]">
-        {icon}
-        {title}
-      </h3>
-      <div className="mt-2 rounded-2xl bg-[var(--bg)] p-4">{children}</div>
+      {title && <h3 className="mb-1.5 px-4 text-[13px] font-medium uppercase tracking-wide text-[var(--dim)]">{title}</h3>}
+      <div className="settings-group divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--bg)]">{children}</div>
     </section>
   );
 }
 
-export function SettingsSheet({
+function Row({
+  icon,
+  label,
+  value,
+  onClick,
+  href,
+  chevron = true,
+  tone,
+}: {
+  icon: ReactNode;
+  label: string;
+  value?: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  chevron?: boolean;
+  tone?: string;
+}) {
+  const inner = (
+    <>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent)]" aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[16px]" style={tone ? { color: tone } : undefined}>{label}</span>
+      {value != null && <span className="max-w-[55%] shrink-0 truncate text-[15px] text-[var(--dim)]">{value}</span>}
+      {href ? <ExternalLink size={16} aria-hidden className="shrink-0 text-[var(--dim)]" /> : chevron && <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)]" />}
+    </>
+  );
+  const cls = "row-btn flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left";
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>{inner}</button>
+  );
+}
+
+export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca";
+type Page = SettingsPage;
+export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
+  github: "Account GitHub",
+  conto: "Saldo iniziale",
+  contanti: "Contanti iniziali",
+  aiuto: "Come si usa",
+  privacy: "Privacy",
+  cerca: "Cerca",
+};
+
+export function SettingsView({
+  page,
+  open,
   ledger,
   update,
   config,
   setConfig,
   status,
   syncNow,
-  onClose,
   hidden,
 }: {
+  page: SettingsPage;
+  open: (p: SettingsPage) => void;
   ledger: Ledger;
   update: (fn: (l: Ledger) => Ledger) => void;
   config: SyncConfig | null;
   setConfig: (c: SyncConfig | null) => void;
   status: SyncStatus;
   syncNow: () => void;
-  onClose: () => void;
   hidden: boolean;
 }) {
+  const setPage = open;
+  const [msg, setMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      if (/\.json$/i.test(file.name) || text.trim().startsWith("{")) {
+        const incoming = parseLedger(JSON.parse(text));
+        update((l) => mergeLedgers(l, incoming));
+        setMsg(`Importati ${incoming.transactions.length} movimenti.`);
+      } else {
+        const txs = parseCsv(text);
+        if (txs.length === 0) throw new Error("nessun movimento trovato");
+        update((l) => ({ ...l, transactions: [...l.transactions, ...txs] }));
+        setMsg(`Importati ${txs.length} movimenti.`);
+      }
+    } catch (e) {
+      setMsg(`Importazione non riuscita: ${e instanceof Error ? e.message : "file non valido"}.`);
+    }
+  };
+
+  const syncValue =
+    status.state === "synced" ? new Date(status.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
+    : status.state === "syncing" ? "In corso…"
+    : status.state === "offline" ? "Offline"
+    : status.state === "error" ? <span className="text-[var(--expense)]">Errore</span>
+    : "";
+
   return (
-    <Sheet title="Impostazioni" icon={<Settings size={18} aria-hidden />} onClose={onClose} wide>
-      <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />
-      <BalanceSection ledger={ledger} update={update} hidden={hidden} />
-      <DataSection ledger={ledger} update={update} />
-      <p className="mt-6 text-center text-xs text-[var(--dim)]">
-        Cashflo · i dati restano sul dispositivo e, se collegata, nella tua repo GitHub.
-      </p>
-    </Sheet>
+    <div className="mx-auto max-w-2xl">
+      {page === null && (
+        <div className="pb-2">
+          <Group>
+            <Row icon={<Search size={17} />} label="Cerca movimenti" onClick={() => setPage("cerca")} />
+          </Group>
+          <Group title="Sincronizzazione">
+            <Row icon={<Cloud size={17} />} label="Account GitHub" value={config ? config.repo : "Non collegato"} onClick={() => setPage("github")} />
+            {config && <Row icon={<RefreshCw size={17} />} label="Sincronizza ora" value={syncValue} onClick={syncNow} chevron={false} />}
+          </Group>
+          <Group title="Saldi">
+            <Row icon={<Landmark size={17} />} label="Saldo iniziale conto" value={fmt(ledger.initialBalanceCents, hidden)} onClick={() => setPage("conto")} />
+            <Row icon={<Banknote size={17} />} label="Contanti iniziali" value={fmt(ledger.initialCashCents, hidden)} onClick={() => setPage("contanti")} />
+          </Group>
+          <Group title="Dati">
+            <Row icon={<Download size={17} />} label="Esporta CSV" chevron={false} onClick={() => void shareOrDownload(buildCsv(ledger))} />
+            <Row
+              icon={<FileJson size={17} />}
+              label="Backup completo"
+              chevron={false}
+              onClick={() => void shareOrDownload({ filename: `wallet-backup-${new Date().toISOString().slice(0, 10)}.json`, content: serializeLedger(ledger), mime: "application/json" })}
+            />
+            <Row icon={<Upload size={17} />} label="Importa CSV o backup" chevron={false} onClick={() => fileRef.current?.click()} />
+          </Group>
+          {msg && <p role="status" className="mt-2 px-4 text-sm">{msg}</p>}
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,.json,text/csv,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onFile(f);
+              e.target.value = "";
+            }}
+          />
+          <Group title="Informazioni">
+            <Row icon={<CircleHelp size={17} />} label="Come si usa" onClick={() => setPage("aiuto")} />
+            <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
+            <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/cashflo" />
+          </Group>
+          <p className="mt-6 text-center text-xs text-[var(--dim)]">Wallet</p>
+        </div>
+      )}
+      {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
+      {page === "conto" && <AmountPage label="Saldo del conto da cui partire" cents={ledger.initialBalanceCents} onSave={(c) => { update((l) => ({ ...l, initialBalanceCents: c, initialBalanceUpdatedAt: Date.now() })); setPage(null); }} />}
+      {page === "contanti" && <AmountPage label="Contanti da cui partire" cents={ledger.initialCashCents} onSave={(c) => { update((l) => ({ ...l, initialCashCents: c, initialCashUpdatedAt: Date.now() })); setPage(null); }} />}
+      {page === "aiuto" && <HelpPage />}
+      {page === "privacy" && <PrivacyPage />}
+    </div>
+  );
+}
+
+function AmountPage({ label, cents, onSave }: { label: string; cents: number; onSave: (c: number) => void }) {
+  const [value, setValue] = useState(centsToInput(cents));
+  const [msg, setMsg] = useState("");
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const c = parseAmountToCents(value, true);
+    if (c === null) return setMsg("Importo non valido.");
+    onSave(c);
+  };
+  return (
+    <form onSubmit={save} className="pt-1">
+      <label className="block text-sm text-[var(--dim)]" htmlFor="importo-iniziale">{label}</label>
+      <div className="mt-2 flex gap-2">
+        <input id="importo-iniziale" className="field flex-1" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+        <button type="submit" className="btn-primary">Salva</button>
+      </div>
+      {msg && <p role="alert" className="mt-2 text-sm text-[var(--expense)]">{msg}</p>}
+    </form>
+  );
+}
+
+function PrivacyPage() {
+  return (
+    <div className="space-y-3 pb-2 text-[15px] leading-relaxed">
+      <p>Wallet è un'app open source: tutto il codice è pubblico e chiunque può verificarlo.</p>
+      <p>Non esiste un server di Wallet. I movimenti restano su questo dispositivo oppure, se colleghi GitHub, vengono salvati direttamente nella tua repo privata, che puoi vedere solo tu.</p>
+      <p>Nessun dato viene raccolto, analizzato o condiviso. Non ci sono account, pubblicità né sistemi di tracciamento.</p>
+      <p>Il token di GitHub resta salvato solo sul dispositivo e serve unicamente a leggere e scrivere il file dei tuoi dati.</p>
+      <p className="text-[var(--dim)]">Per cancellare tutto basta eliminare i dati del sito dal browser e, se l'hai creata, la repo dei dati su GitHub.</p>
+    </div>
+  );
+}
+
+const HELP: [string, string][] = [
+  ["Conto", "I movimenti digitali. Tocca Aggiungi movimento per un'entrata o un'uscita."],
+  ["Abbonamenti", "Le uscite fisse, mensili o annuali, si registrano da sole a ogni scadenza. Nel grafico la linea tratteggiata è il saldo previsto."],
+  ["Contanti", "Prelievo sposta soldi dal conto ai contanti, Versamento li riporta sul conto. Il totale non cambia."],
+  ["Budget", "Dai un nome e una cifra, per esempio Regali 50 €. Le uscite con quella categoria la consumano: vedi quanto resta o di quanto sfori. Tocca il budget per vedere le spese o aggiungerne una."],
+  ["Storico", "Tocca un anno, poi un mese. Tocca un movimento per modificarlo o eliminarlo."],
+  ["Importi", "L'occhio nasconde o mostra le cifre."],
+  ["Sincronizzazione", "Con GitHub collegato i dati si sincronizzano da soli all'apertura e ogni pochi minuti, oppure da Sincronizza ora."],
+  ["Sul computer", "Tasti 1, 2 e 3 per le sezioni, N per un nuovo movimento, / per cercare, H per nascondere gli importi."],
+];
+
+function HelpPage() {
+  return (
+    <dl className="space-y-3 pb-2 text-[15px]">
+      {HELP.map(([k, v]) => (
+        <div key={k}>
+          <dt className="font-semibold">{k}</dt>
+          <dd className="text-[var(--dim)]">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -207,19 +392,19 @@ function SyncSection({
   return (
     <Section title="Sincronizzazione con GitHub" icon={<Cloud size={15} aria-hidden />}>
       <p className="text-sm text-[var(--dim)]">
-        Ora i dati sono salvati solo su questo dispositivo. Collega una tua repo privata di GitHub (gratis) per salvarli lì e ritrovarli su iPhone, iPad e Mac. Solo tu potrai vederli.
+        Ora i dati sono solo su questo dispositivo. Collega una repo privata di GitHub per averli ovunque.
       </p>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
           Se non ce l'hai, crea la{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Cashflo")}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(repo || "cashflo-dati")}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
             repo privata dei dati
           </a>{" "}
           (lascia <i>Private</i> e attiva <i>Add README</i>).
         </li>
         <li>
           Crea un token su{" "}
-          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Cashflo ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Cashflo", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
+          <a className="underline" href={`https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `Wallet ${new Date().toISOString().slice(0, 10)}`, description: "Dati dell'app Wallet", expires_in: "365", contents: "write", ...(owner.trim() ? { target_name: owner.trim() } : {}) })}`} target="_blank" rel="noreferrer">
             github.com › Fine-grained token
           </a>
           .
@@ -235,108 +420,6 @@ function SyncSection({
         <button type="submit" disabled={busy} className="btn-primary sm:col-span-2">{busy ? "Verifico…" : "Collega"}</button>
       </form>
       {msg && <p role="alert" className="mt-2 text-sm text-[var(--expense)]">{msg}</p>}
-    </Section>
-  );
-}
-
-function BalanceSection({ ledger, update, hidden }: { ledger: Ledger; update: (fn: (l: Ledger) => Ledger) => void; hidden: boolean }) {
-  const [conto, setConto] = useState(centsToInput(ledger.initialBalanceCents));
-  const [cash, setCash] = useState(centsToInput(ledger.initialCashCents));
-  const [msg, setMsg] = useState("");
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    const a = parseAmountToCents(conto, true);
-    const b = parseAmountToCents(cash, true);
-    if (a === null || b === null) return setMsg("Importo non valido, per esempio 1.250,00 (può essere negativo).");
-    const now = Date.now();
-    update((l) => ({
-      ...l,
-      ...(a !== l.initialBalanceCents ? { initialBalanceCents: a, initialBalanceUpdatedAt: now } : {}),
-      ...(b !== l.initialCashCents ? { initialCashCents: b, initialCashUpdatedAt: now } : {}),
-    }));
-    setMsg("Saldi iniziali salvati.");
-  };
-  return (
-    <Section title="Saldi iniziali" icon={<span aria-hidden>€</span>}>
-      <p className="text-sm text-[var(--dim)]">
-        I punti di partenza da cui si calcolano i saldi. Attuali: conto {fmt(ledger.initialBalanceCents, hidden)}, contanti {fmt(ledger.initialCashCents, hidden)}.
-      </p>
-      <form onSubmit={save} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <label className="text-sm">
-          <span className="mb-1 block font-medium">Conto</span>
-          <input className="field" inputMode="decimal" value={conto} onChange={(e) => setConto(e.target.value)} />
-        </label>
-        <label className="text-sm">
-          <span className="mb-1 block font-medium">Contanti</span>
-          <input className="field" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} />
-        </label>
-        <button type="submit" className="btn-primary">Salva</button>
-      </form>
-      {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
-    </Section>
-  );
-}
-
-function DataSection({ ledger, update }: { ledger: Ledger; update: (fn: (l: Ledger) => Ledger) => void }) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [msg, setMsg] = useState("");
-
-  const onFile = async (file: File) => {
-    try {
-      const text = await file.text();
-      if (/\.json$/i.test(file.name) || text.trim().startsWith("{")) {
-        const incoming = parseLedger(JSON.parse(text));
-        update((l) => mergeLedgers(l, incoming));
-        setMsg(`Importati ${incoming.transactions.length} movimenti e ${incoming.rules.length} ricorrenze.`);
-      } else {
-        const txs = parseCsv(text);
-        if (txs.length === 0) throw new Error("Nessun movimento trovato nel CSV");
-        update((l) => ({ ...l, transactions: [...l.transactions, ...txs] }));
-        setMsg(`Importati ${txs.length} movimenti dal CSV.`);
-      }
-    } catch (e) {
-      setMsg(`Importazione non riuscita: ${e instanceof Error ? e.message : "file non valido"}.`);
-    }
-  };
-
-  return (
-    <Section title="Dati" icon={<FileJson size={15} aria-hidden />}>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn" onClick={() => void shareOrDownload(buildCsv(ledger))}>
-          <Download size={15} aria-hidden /> Esporta CSV
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() =>
-            void shareOrDownload({
-              filename: `cashflo-backup-${new Date().toISOString().slice(0, 10)}.json`,
-              content: serializeLedger(ledger),
-              mime: "application/json",
-            })
-          }
-        >
-          <FileJson size={15} aria-hidden /> Backup completo (JSON)
-        </button>
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
-          <Upload size={15} aria-hidden /> Importa CSV o backup
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,.json,text/csv,application/json"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void onFile(f);
-            e.target.value = "";
-          }}
-        />
-      </div>
-      <p className="mt-2 text-xs text-[var(--dim)]">
-        L'importazione aggiunge i movimenti a quelli esistenti. Accetta il CSV esportato dall'app e il backup JSON (anche quello della vecchia versione).
-      </p>
-      {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
     </Section>
   );
 }

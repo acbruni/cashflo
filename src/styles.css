@@ -34,11 +34,6 @@
   --on-expense: #ffffff;
   --expense: #d0453a;
   --expense-soft: rgb(208 69 58 / 0.11);
-  --warn: #c07a06;
-  --warn-soft: rgb(222 150 20 / 0.14);
-  --cash: #2f68c9;
-  --cash-soft: rgb(47 104 201 / 0.12);
-  --on-cash: #ffffff;
   --glass: rgb(255 255 255 / 0.58);
   --glass-strong: rgb(246 249 247 / 0.9);
   --glass-edge: rgb(255 255 255 / 0.7);
@@ -63,11 +58,6 @@
     --on-expense: #2a0d07;
     --expense: #ff8a75;
     --expense-soft: rgb(255 138 117 / 0.13);
-    --warn: #f2b84b;
-    --warn-soft: rgb(242 184 75 / 0.14);
-    --cash: #86b2ff;
-    --cash-soft: rgb(134 178 255 / 0.14);
-    --on-cash: #08172f;
     --glass: rgb(32 40 36 / 0.55);
     --glass-strong: rgb(20 26 23 / 0.88);
     --glass-edge: rgb(255 255 255 / 0.09);
@@ -129,12 +119,6 @@ body::before {
     var(--glass);
 }
 
-.hero-cash {
-  background:
-    radial-gradient(120% 90% at 100% 0%, var(--cash-soft) 0%, transparent 60%),
-    linear-gradient(160deg, var(--glass-highlight) -40%, transparent 45%),
-    var(--glass);
-}
 .tile { transition: transform 0.12s ease; }
 .tile:active { transform: scale(0.98); }
 .tag {
@@ -175,11 +159,17 @@ body::before {
   background: linear-gradient(to top, var(--bg) 20%, color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
   pointer-events: none;
 }
-.tabbar-inner {
+.tabbar-row {
   pointer-events: auto;
   margin: 0 auto;
   display: flex;
-  max-width: 26rem;
+  max-width: 30rem;
+  gap: 0.5rem;
+}
+.tabbar-inner {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 0.15rem;
   padding: 0.3rem;
   border-radius: 999px;
@@ -191,6 +181,16 @@ body::before {
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 30px rgb(20 32 26 / 0.16);
 }
+.tabbar-actions { flex: none; gap: 0; }
+.tab-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  border-radius: 999px;
+  color: var(--text);
+}
+.tab-action:active { background: var(--surface-alt); }
 .tab-item {
   display: flex;
   flex: 1;
@@ -419,11 +419,6 @@ html[data-platform="android"] {
   --expense: #b3261e;
   --expense-soft: #f9dedc;
   --on-expense: #ffffff;
-  --warn: #8a5a00;
-  --warn-soft: #ffdeac;
-  --cash: #2b5ea7;
-  --cash-soft: #d6e3ff;
-  --on-cash: #ffffff;
   --m3-card: #e9efe9;
   --m3-nav: #e3eae3;
   --m3-sheet: #eef4ee;
@@ -446,11 +441,6 @@ html[data-platform="android"] {
     --expense: #ffb4ab;
     --expense-soft: #93000a;
     --on-expense: #690005;
-    --warn: #ffb950;
-    --warn-soft: #643f00;
-    --cash: #aac7ff;
-    --cash-soft: #0f4589;
-    --on-cash: #002f65;
     --m3-card: #1c221e;
     --m3-nav: #1a201c;
     --m3-sheet: #1c221e;
@@ -468,8 +458,7 @@ html[data-platform="android"] .font-display {
   letter-spacing: -0.01em;
 }
 html[data-platform="android"] .card,
-html[data-platform="android"] .hero,
-html[data-platform="android"] .hero-cash {
+html[data-platform="android"] .hero {
   background: var(--m3-card);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -478,7 +467,6 @@ html[data-platform="android"] .hero-cash {
   box-shadow: none;
 }
 html[data-platform="android"] .hero { background: var(--accent-soft); }
-html[data-platform="android"] .hero-cash { background: var(--cash-soft); }
 html[data-platform="android"] .hero .tile,
 html[data-platform="android"] .hero .icon-btn { background: color-mix(in srgb, var(--surface) 55%, transparent); }
 html[data-platform="android"] .hero .stat { background: color-mix(in srgb, var(--surface) 55%, transparent) !important; }
@@ -506,8 +494,15 @@ html[data-platform="android"] .topbar .icon-btn {
 html[data-platform="android"] .topbar .icon-btn:active { background: var(--surface-alt); }
 html[data-platform="android"] .brand-name { font-size: 1.375rem; font-weight: 400; }
 html[data-platform="android"] .page-head h1 { font-size: 28px; font-weight: 400; }
+html[data-platform="android"] .page-logo img { box-shadow: none; }
 html[data-platform="android"] .tabbar { padding: 0; }
 html[data-platform="android"] .tabbar::before { display: none; }
+html[data-platform="android"] .tabbar-row { max-width: none; gap: 0; background: var(--m3-nav); }
+html[data-platform="android"] .tabbar-actions { padding-right: 0.25rem; }
+html[data-platform="android"] .tab-action { width: auto; padding: 0 0.15rem; color: var(--dim); }
+html[data-platform="android"] .tab-action .tab-icon { width: 2.5rem; }
+html[data-platform="android"] .tab-action:active { background: none; }
+html[data-platform="android"] .tab-action:active .tab-icon { background: color-mix(in srgb, var(--text) 10%, transparent); }
 html[data-platform="android"] .tabbar-inner {
   max-width: none;
   gap: 0;
@@ -558,7 +553,6 @@ html[data-platform="android"] .m3-fab {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
 }
 html[data-platform="android"] .m3-fab:active { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15); }
-html[data-platform="android"] .m3-fab-cash { background: var(--cash-soft); color: var(--text); }
 @media (min-width: 1024px) {
   html[data-platform="android"] .m3-fab { bottom: 1.5rem; }
 }
