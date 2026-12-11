@@ -110,6 +110,7 @@ function Row({
   onClick,
   href,
   chevron = true,
+  danger = false,
 }: {
   icon: ReactNode;
   label: string;
@@ -117,14 +118,15 @@ function Row({
   onClick?: () => void;
   href?: string;
   chevron?: boolean;
+  danger?: boolean;
 }) {
   const inner = (
     <>
-      <span className="settings-icon flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" aria-hidden>
+      <span className="settings-icon flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white" style={danger ? { background: "var(--expense)", color: "var(--on-expense)" } : undefined} aria-hidden>
         {icon}
       </span>
       <span className="settings-label flex min-h-[54px] min-w-0 flex-1 items-center gap-3 pr-4">
-        <span className="min-w-0 flex-1 truncate text-[16px]">{label}</span>
+        <span className="min-w-0 flex-1 truncate text-[16px]" style={danger ? { color: "var(--expense)" } : undefined}>{label}</span>
         {value != null && <span className="max-w-[50%] shrink-0 truncate text-[15px] text-[var(--dim)]">{value}</span>}
         {href ? <ExternalLink size={16} aria-hidden className="shrink-0 text-[var(--dim)]" /> : chevron && <ChevronRight size={18} aria-hidden className="shrink-0 text-[var(--dim)] opacity-70" />}
       </span>
@@ -138,7 +140,7 @@ function Row({
   );
 }
 
-export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca";
+export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella";
 type Page = SettingsPage;
 export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
   github: "Account GitHub",
@@ -147,6 +149,7 @@ export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
   aiuto: "Come si usa",
   privacy: "Privacy",
   cerca: "Cerca",
+  cancella: "Cancella tutto",
 };
 
 export function SettingsView({
@@ -158,6 +161,7 @@ export function SettingsView({
   setConfig,
   status,
   syncNow,
+  onDeleteAll,
   hidden,
 }: {
   page: SettingsPage;
@@ -168,6 +172,7 @@ export function SettingsView({
   setConfig: (c: SyncConfig | null) => void;
   status: SyncStatus;
   syncNow: () => void;
+  onDeleteAll: () => Promise<boolean>;
   hidden: boolean;
 }) {
   const setPage = open;
@@ -179,7 +184,16 @@ export function SettingsView({
       const text = await file.text();
       if (/\.json$/i.test(file.name) || text.trim().startsWith("{")) {
         const incoming = parseLedger(JSON.parse(text));
-        update((l) => mergeLedgers(l, incoming));
+        const now = Date.now();
+        const stamped: Ledger = {
+          ...incoming,
+          clearedAt: 0,
+          initialBalanceUpdatedAt: now,
+          initialCashUpdatedAt: now,
+          transactions: incoming.transactions.map((t) => ({ ...t, updatedAt: now })),
+          rules: incoming.rules.map((r) => ({ ...r, updatedAt: now })),
+        };
+        update((l) => mergeLedgers(l, stamped));
         setMsg(`Importati ${incoming.transactions.length} movimenti.`);
       } else {
         const txs = parseCsv(text);
@@ -264,13 +278,19 @@ export function SettingsView({
             <Row icon={<ShieldCheck size={17} />} label="Privacy" onClick={() => setPage("privacy")} />
             <Row icon={<Code size={17} />} label="Codice sorgente" href="https://github.com/acbruni/wallet" />
           </Group>
-          <p className="mt-8 flex items-baseline justify-center gap-2 text-[13px] text-[var(--dim)]">
-            <span className="font-semibold">Wallet</span>
-            <span aria-hidden>·</span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">Open Source</span>
-            <span aria-hidden>·</span>
-            <a href="https://github.com/acbruni" target="_blank" rel="noreferrer" className="text-[11px] lowercase">acbruni</a>
-          </p>
+          <Group>
+            <Row icon={<Trash2 size={17} />} label="Cancella tutto" danger onClick={() => setPage("cancella")} />
+          </Group>
+          <div className="mt-8 text-center text-[13px] text-[var(--dim)]">
+            <p className="flex items-baseline justify-center gap-2">
+              <span className="font-semibold">Wallet</span>
+              <span aria-hidden>·</span>
+              <span className="font-semibold">Open Source</span>
+            </p>
+            <p className="mt-1">
+              <a href="https://github.com/acbruni" target="_blank" rel="noreferrer" className="text-[11px] lowercase">acbruni</a>
+            </p>
+          </div>
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
@@ -278,6 +298,91 @@ export function SettingsView({
       {page === "contanti" && <AmountPage label="Contanti da cui partire" cents={ledger.initialCashCents} onSave={(c) => { update((l) => ({ ...l, initialCashCents: c, initialCashUpdatedAt: Date.now() })); setPage(null); }} />}
       {page === "aiuto" && <HelpPage />}
       {page === "privacy" && <PrivacyPage />}
+      {page === "cancella" && (
+        <DeletePage
+          config={config}
+          onDeleteAll={onDeleteAll}
+          done={() => {
+            setPage(null);
+            setMsg("Tutti i dati sono stati cancellati.");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function DeletePage({
+  config,
+  onDeleteAll,
+  done,
+}: {
+  config: SyncConfig | null;
+  onDeleteAll: () => Promise<boolean>;
+  done: () => void;
+}) {
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setMsg("");
+    const ok = await onDeleteAll();
+    setBusy(false);
+    if (ok) done();
+    else
+      setMsg(
+        "I dati sono stati cancellati su questo dispositivo, ma non è stato possibile aggiornare la repository privata. Controlla la connessione e riprova: la cancellazione verrà completata anche lì.",
+      );
+  };
+  return (
+    <div className="card px-5 pb-5 pt-6">
+      <span
+        className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+        style={{ background: "var(--expense-soft)", color: "var(--expense)" }}
+        aria-hidden
+      >
+        <Trash2 size={28} />
+      </span>
+      <h2 className="mt-4 text-center text-[22px] font-bold">Eliminare tutti i dati?</h2>
+      <p className="mx-auto mt-2 max-w-sm text-center text-[15px] leading-relaxed text-[var(--dim)]">
+        Vengono cancellati movimenti, abbonamenti e saldi iniziali su questo dispositivo
+        {config
+          ? ` e il file nella repository privata ${config.owner}/${config.repo} viene svuotato, così la cancellazione raggiunge anche gli altri dispositivi collegati. GitHub viene scollegato e il token rimosso da questo dispositivo.`
+          : "."}{" "}
+        L'operazione è irreversibile: se vuoi conservare una copia, prima salva un backup da Impostazioni › Dati.
+      </p>
+      {config && (
+        <p className="mx-auto mt-2 max-w-sm text-center text-[15px] leading-relaxed text-[var(--dim)]">
+          La cronologia della repository su GitHub conserva però le versioni precedenti del file: per eliminarle del tutto,
+          cancella la repository da GitHub e revoca il token.
+        </p>
+      )}
+      <label className="mt-5 block text-center text-sm text-[var(--dim)]" htmlFor="conferma-cancellazione">
+        Scrivi CANCELLA per confermare
+      </label>
+      <input
+        id="conferma-cancellazione"
+        value={word}
+        onChange={(e) => setWord(e.target.value)}
+        autoComplete="off"
+        autoCapitalize="characters"
+        className="field mt-2 w-full text-center uppercase"
+      />
+      {msg && (
+        <p role="alert" className="mt-3 text-center text-sm text-[var(--expense)]">
+          {msg}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={busy || word.trim().toUpperCase() !== "CANCELLA"}
+        onClick={() => void run()}
+        className="btn-primary mt-5 w-full"
+        style={{ background: "var(--expense)", color: "var(--on-expense)" }}
+      >
+        {busy ? "Cancellazione in corso…" : "Cancella tutto"}
+      </button>
     </div>
   );
 }
@@ -319,7 +424,7 @@ const PRIVACY: [ReactNode, string, string][] = [
   [<QrCode size={17} />, "Il codice QR", "Il codice QR per collegare un altro dispositivo contiene il tuo token di GitHub: chi lo inquadra può collegarsi alla repository dei tuoi dati. Trattalo come una password: non mostrarlo, fotografarlo o inviarlo ad altri. Se sospetti che qualcuno l'abbia visto, revoca il token dalle impostazioni di GitHub e creane uno nuovo."],
   [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
   [<Globe size={17} />, "Ospitata su GitHub Pages", "Come per qualsiasi sito, GitHub può registrare dati tecnici di accesso, come l'indirizzo IP, secondo la propria informativa sulla privacy."],
-  [<Trash2 size={17} />, "Cancellare tutto", "Elimina i dati del sito dalle impostazioni del browser e, se l'hai creata, la repository dei dati su GitHub."],
+  [<Trash2 size={17} />, "Cancellare tutto", "In fondo alle Impostazioni, Cancella tutto elimina movimenti, abbonamenti e saldi iniziali da questo dispositivo e, se GitHub è collegato, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso da questo dispositivo. La cronologia della repository su GitHub conserva però le versioni precedenti del file: per eliminarle del tutto cancella la repository da GitHub e revoca il token."],
 ];
 
 function PrivacyPage() {
@@ -430,6 +535,12 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         icon: <Download size={17} />,
         title: "Backup ed esportazione",
         text: "Da Impostazioni › Dati puoi esportare i movimenti in CSV (per Excel o Numbers), salvare un backup completo e reimportarlo quando vuoi. L'importazione aggiunge i movimenti a quelli già presenti.",
+      },
+      {
+        icon: <Trash2 size={17} />,
+        title: "Cancellare tutto",
+        text: "In fondo alle Impostazioni trovi Cancella tutto: elimina movimenti, abbonamenti e saldi iniziali da questo dispositivo e, se hai collegato GitHub, svuota anche il file nella repository privata, così la cancellazione raggiunge gli altri dispositivi collegati. GitHub viene scollegato e il token rimosso da questo dispositivo. Se vuoi conservare una copia, salva prima un backup completo: potrai reimportarlo in qualsiasi momento.",
+        steps: ["Apri Impostazioni e scorri fino in fondo.", "Tocca Cancella tutto.", "Scrivi CANCELLA e conferma."],
       },
       {
         icon: <EyeOff size={17} />,

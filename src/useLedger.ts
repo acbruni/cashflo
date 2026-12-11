@@ -73,12 +73,12 @@ export function useLedger() {
     const initial = configRef.current;
     if (!initial) {
       setStatus({ state: "local" });
-      return;
+      return true;
     }
     let cfg: SyncConfig = initial;
     if (running.current) {
       again.current = true;
-      return;
+      return false;
     }
     running.current = true;
     setStatus({ state: "syncing" });
@@ -116,13 +116,14 @@ export function useLedger() {
           again.current = true;
         }
         setStatus({ state: "synced", at: Date.now() });
-        return;
+        return true;
       }
       throw new SyncError("Troppi salvataggi in contemporanea, riprovo tra poco", 409);
     } catch (e) {
       if (e instanceof SyncError) setStatus({ state: "error", message: e.message });
       else if (!navigator.onLine || e instanceof TypeError) setStatus({ state: "offline" });
       else setStatus({ state: "error", message: e instanceof Error ? e.message : "Errore sconosciuto" });
+      return false;
     } finally {
       running.current = false;
       if (again.current) {
@@ -164,6 +165,24 @@ export function useLedger() {
     },
     [sync],
   );
+
+  const deleteAll = useCallback(async () => {
+    window.clearTimeout(timer.current);
+    while (running.current) await new Promise((r) => window.setTimeout(r, 200));
+    const now = Date.now();
+    commit({ ...emptyLedger(), clearedAt: now, initialBalanceUpdatedAt: now, initialCashUpdatedAt: now });
+    setDirty(true);
+    if (configRef.current) {
+      const ok = await sync();
+      if (!ok) return false;
+    }
+    setConfig(null);
+    setDirty(false);
+    try {
+      localStorage.removeItem("ees.welcome");
+    } catch {}
+    return true;
+  }, [commit, sync, setConfig]);
 
   useEffect(() => {
     void sync();
@@ -218,5 +237,5 @@ export function useLedger() {
     }));
   }, [update, ledger]);
 
-  return { ledger, update, config, setConfig, status, syncNow: sync, monthKey };
+  return { ledger, update, config, setConfig, status, syncNow: sync, deleteAll, monthKey };
 }

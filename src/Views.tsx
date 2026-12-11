@@ -134,6 +134,15 @@ function AddCard({ title, onClick }: { title: string; onClick: () => void }) {
   );
 }
 
+function FixedAddButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="m3-add-fixed">
+      <Plus size={22} aria-hidden />
+      <span>Nuovo movimento</span>
+    </button>
+  );
+}
+
 export function Fab({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="m3-fab" aria-label={label}>
@@ -238,6 +247,7 @@ export function AccountView(p: ViewProps) {
         <>
           <div>
             <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto")} />
+            <FixedAddButton onClick={() => p.onAdd("spesa", "conto")} />
             <HistorySection ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
           </div>
         </>
@@ -302,6 +312,7 @@ export function CashView(p: ViewProps) {
       main={
         <div>
           <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "contanti")} />
+          <FixedAddButton onClick={() => p.onAdd("spesa", "contanti")} />
           <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
         </div>
       }

@@ -39,8 +39,6 @@ export function TxForm({
   editing,
   initialKind = "spesa",
   initialAccount = "conto",
-  initialCategory,
-  lockCategory = false,
   usedCategories,
   onSave,
   onClose,
@@ -48,8 +46,6 @@ export function TxForm({
   editing: Tx | null;
   initialKind?: MoneyKind;
   initialAccount?: Account;
-  initialCategory?: string;
-  lockCategory?: boolean;
   usedCategories: Record<MoneyKind, string[]>;
   onSave: (draft: TxDraft) => void;
   onClose: () => void;
@@ -58,7 +54,7 @@ export function TxForm({
   const [kind, setKind] = useState<MoneyKind>(startKind);
   const [account, setAccount] = useState<Account>(editing ? accountOf(editing) : initialAccount);
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
-  const [category, setCategory] = useState(editing?.category ?? initialCategory ?? DEFAULT_CATEGORIES[startKind][0]!);
+  const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORIES[startKind][0]!);
   const [newCat, setNewCat] = useState("");
   const [date, setDate] = useState(editing?.date ?? todayLocal());
   const [note, setNote] = useState(editing?.note ?? "");
@@ -73,9 +69,8 @@ export function TxForm({
     const list = [...DEFAULT_CATEGORIES[kind]];
     for (const c of usedCategories[kind]) if (!list.includes(c)) list.push(c);
     if (editing && editing.kind === kind && !list.includes(editing.category)) list.push(editing.category);
-    if (initialCategory && kind === "spesa" && !list.includes(initialCategory)) list.push(initialCategory);
     return list;
-  }, [kind, usedCategories, editing, initialCategory]);
+  }, [kind, usedCategories, editing]);
 
   const changeKind = (k: MoneyKind) => {
     setKind(k);
@@ -97,7 +92,7 @@ export function TxForm({
     onSave({ kind, account, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: false });
   };
 
-  const formTitle = editing ? "Modifica movimento" : lockCategory ? "Nuova spesa" : "Nuovo movimento";
+  const formTitle = editing ? "Modifica movimento" : "Nuovo movimento";
   const header = (
     <div className="form-header grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1 pt-2 sm:pt-4">
       <button type="button" onClick={onClose} className="form-cancel justify-self-start px-1 py-2 text-[17px]" style={{ color: accent }}>
@@ -121,7 +116,7 @@ export function TxForm({
   return (
     <Sheet title={formTitle} onClose={onClose} header={header} center>
       <form onSubmit={submit} className="pt-2">
-        {!lockCategory && <Segmented
+        <Segmented
           label="Tipo di movimento"
           value={kind}
           onChange={changeKind}
@@ -129,7 +124,7 @@ export function TxForm({
             { value: "spesa", label: "Uscita", activeBg: "var(--expense)", activeFg: "var(--on-expense)" },
             { value: "entrata", label: "Entrata", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
           ]}
-        />}
+        />
 
         <label htmlFor="importo" className="sr-only">Importo in euro</label>
         <div className="mt-3 flex items-baseline justify-center gap-1.5" style={{ color: accent }}>
@@ -150,12 +145,7 @@ export function TxForm({
         </div>
 
         <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
-          {lockCategory ? (
-            <div className={row}>
-              <span className="flex-1 text-[15px]">Budget</span>
-              <span className="truncate text-[15px] font-medium">{category}</span>
-            </div>
-          ) : <label className={`${row} relative`}>
+<label className={`${row} relative`}>
             <span className="flex-1 text-[15px]">Categoria</span>
             <span className="truncate text-[15px] text-[var(--dim)]">{addingCat ? "Nuova categoria" : category}</span>
             <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
@@ -168,7 +158,7 @@ export function TxForm({
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               <option value={NEW_CATEGORY}>Nuova categoria…</option>
             </select>
-          </label>}
+          </label>
           {addingCat && (
             <div className={row}>
               <input
