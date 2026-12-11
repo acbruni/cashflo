@@ -611,9 +611,8 @@ html[data-platform="android"] .m3-add-fixed {
   color: var(--m3-on-fab);
   font-size: 14px;
   font-weight: 500;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  box-shadow: none;
 }
-html[data-platform="android"] .m3-add-fixed:active { box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15); }
 html[data-platform="android"] .btn { border-radius: 999px; background: var(--m3-indicator); font-weight: 500; }
 html[data-platform="android"] .btn-primary { border-radius: 999px; }
 html[data-platform="android"] .sheet-backdrop { background: rgb(0 0 0 / 0.32); }
