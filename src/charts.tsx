@@ -11,6 +11,8 @@ const axisMoney = new Intl.NumberFormat("it-IT", {
   notation: "compact",
 });
 
+const axisPlain = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
 type Point = { t: number; saldo: number };
 
 function buildCurve(rows: Tx[], initialCents: number) {
@@ -78,7 +80,7 @@ export function ChartCard({ rows, initialCents, hidden, monthKey }: { rows: Tx[]
   const curve = useMemo(() => buildCurve(rows, initialCents), [rows, initialCents, monthKey]);
   const months = useMemo(() => buildMonths(rows), [rows, monthKey]);
   const tick = { fontSize: 11, fill: "var(--dim)" };
-  const yFmt = (v: number) => (hidden ? HIDDEN : axisMoney.format(v));
+  const yFmt = (v: number) => (hidden ? HIDDEN : Math.abs(v) >= 10000 ? axisMoney.format(v) : axisPlain.format(v));
   const span = Math.max(1, (curve.time[1] - curve.time[0]) / 86_400_000);
   const xFmt = (t: number) =>
     new Intl.DateTimeFormat("it-IT", span <= 120 ? { day: "numeric", month: "short" } : { month: "short", year: "2-digit" }).format(new Date(t));
@@ -122,7 +124,7 @@ export function ChartCard({ rows, initialCents, hidden, monthKey }: { rows: Tx[]
               <XAxis dataKey="t" type="number" domain={curve.time} ticks={xTicks} tickFormatter={xFmt} tick={tick} axisLine={{ stroke: "var(--border)" }} tickLine={false} tickMargin={6} />
               <YAxis domain={curve.value} tickCount={4} tickFormatter={yFmt} tick={tick} axisLine={false} tickLine={false} width={58} />
               {curve.value[0] < 0 && curve.value[1] > 0 && <ReferenceLine y={0} stroke="var(--dim)" strokeDasharray="4 3" />}
-              <Area type="monotone" dataKey="saldo" stroke={lineColor} strokeWidth={2.5} fill="url(#saldoFill)" dot={false} activeDot={false} isAnimationActive={false} />
+              <Area type="stepAfter" dataKey="saldo" stroke={lineColor} strokeWidth={2.5} fill="url(#saldoFill)" dot={false} activeDot={false} isAnimationActive={false} />
             </AreaChart>
           ) : (
             <BarChart data={months} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} barGap={2} accessibilityLayer={false}>

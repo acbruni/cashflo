@@ -450,7 +450,7 @@ export function App() {
         <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src="./icon-192.png" alt="" className="h-8 w-8 shrink-0 rounded-[9px]" />
-            <h1 className="font-display truncate text-xl font-semibold">Entrate e Spese</h1>
+            <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
           </div>
           <SyncBadge status={status} onClick={() => (config ? syncNow() : setSettingsOpen(true))} />
           <button type="button" aria-label="Cerca" title="Cerca ( / )" onClick={() => setSearchOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]">
@@ -534,7 +534,7 @@ export function App() {
       )}
 
       {welcome && (
-        <Sheet title="Benvenuto" onClose={() => closeWelcome(false)}>
+        <Sheet title="Benvenuto in Cashflo" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
             <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
             <p className="mt-4 text-center">Il tuo registro di entrate e spese: saldo, storico mese per mese, grafici e voci ricorrenti.</p>
