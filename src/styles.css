@@ -614,19 +614,3 @@ html[data-platform="android"] .field { border-radius: 4px; background: transpare
 html[data-platform="android"] .row-btn:active,
 html[data-platform="android"] .tab-item:active .tab-icon { background: color-mix(in srgb, var(--text) 10%, transparent); }
 html[data-platform="android"] .add-inline { display: none; }
-
-@media (max-width: 1023.98px) {
-  html[data-platform="ios"][data-display="browser"] .tabbar {
-    top: 0;
-    bottom: auto;
-    padding: calc(env(safe-area-inset-top) + 0.5rem) 0.75rem 0;
-  }
-  html[data-platform="ios"][data-display="browser"] .tabbar::before {
-    inset: 0 0 -1.25rem;
-    background: linear-gradient(to bottom, var(--bg) 35%, color-mix(in srgb, var(--bg) 70%, transparent) 70%, transparent);
-  }
-  html[data-platform="ios"][data-display="browser"] main {
-    padding-top: calc(env(safe-area-inset-top) + 5.75rem);
-    padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
-  }
-}
