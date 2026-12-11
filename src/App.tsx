@@ -293,10 +293,10 @@ export function App() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(env(safe-area-inset-bottom)+3rem)] pt-5 lg:px-8 lg:pb-12 lg:pt-6">
-        <div className="page-head mb-4 flex items-center justify-between gap-3 px-1">
+        <div className="page-head mb-4 px-1 text-center">
           <div className="min-w-0">
             {sub && (
-              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-[16px] text-[var(--accent)]">
+              <a href="#/impostazioni" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : go("impostazioni"); }} className="mb-1 flex items-center text-left text-[16px] text-[var(--accent)]">
                 <ChevronLeft size={20} aria-hidden /> Impostazioni
               </a>
             )}

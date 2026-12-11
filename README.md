@@ -49,6 +49,8 @@ In entrambi i casi i dati non transitano da server di terze parti e non vengono 
 
 Per configurare ulteriori dispositivi è sufficiente inquadrare il codice QR disponibile nella stessa pagina.
 
+**Attenzione:** il codice QR contiene il token di accesso a GitHub, quindi va trattato come una password: non va mostrato, fotografato o inviato ad altri. Se si sospetta che qualcuno l'abbia visto, è bene revocare il token dalle impostazioni di GitHub e crearne uno nuovo.
+
 La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodicamente mentre è in uso; può essere avviata manualmente da **Impostazioni → Sincronizza ora**.
 
 ## Installazione e piattaforme
