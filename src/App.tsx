@@ -350,16 +350,14 @@ export function App() {
                 <span className="tab-label">{t.label}</span>
               </a>
             ))}
-          </div>
-          <div className="tabbar-inner tabbar-actions">
-            <button type="button" aria-label="Cerca" onClick={() => setSearchOpen(true)} className="tab-action">
-              <span className="tab-icon"><Search size={21} aria-hidden /></span>
-            </button>
-            <button type="button" aria-label={sync.text} onClick={onSync} className="tab-action" style={{ color: sync.color }}>
-              <span className="tab-icon">{sync.icon}</span>
-            </button>
-            <button type="button" aria-label="Impostazioni" onClick={() => setSettingsOpen(true)} className="tab-action">
-              <span className="tab-icon"><Settings size={21} aria-hidden /></span>
+            <button type="button" onClick={() => setSettingsOpen(true)} className="tab-item" aria-label={`Impostazioni · ${sync.text}`}>
+              <span className="tab-icon relative">
+                <Settings size={22} aria-hidden />
+                {status.state === "error" && (
+                  <span aria-hidden className="absolute right-[calc(50%-14px)] top-0.5 h-2 w-2 rounded-full bg-[var(--expense)]" />
+                )}
+              </span>
+              <span className="tab-label">Impostazioni</span>
             </button>
           </div>
         </div>
@@ -486,6 +484,7 @@ export function App() {
           status={status}
           syncNow={() => void syncNow()}
           onClose={() => setSettingsOpen(false)}
+          onSearch={() => { setSettingsOpen(false); setSearchOpen(true); }}
           hidden={hidden}
         />
       )}

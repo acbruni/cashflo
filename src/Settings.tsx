@@ -10,6 +10,7 @@ import {
   LogOut,
   QrCode,
   RefreshCw,
+  Search,
   Settings,
   Upload,
 } from "lucide-react";
@@ -89,6 +90,7 @@ export function SettingsSheet({
   status,
   syncNow,
   onClose,
+  onSearch,
   hidden,
 }: {
   ledger: Ledger;
@@ -98,10 +100,15 @@ export function SettingsSheet({
   status: SyncStatus;
   syncNow: () => void;
   onClose: () => void;
+  onSearch: () => void;
   hidden: boolean;
 }) {
   return (
     <Sheet title="Impostazioni" icon={<Settings size={18} aria-hidden />} onClose={onClose} wide>
+      <button type="button" onClick={onSearch} className="field mt-1 flex items-center gap-2 !rounded-full text-left text-[var(--dim)]">
+        <Search size={17} aria-hidden />
+        <span className="flex-1">Cerca tra i movimenti</span>
+      </button>
       <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />
       <BalanceSection ledger={ledger} update={update} hidden={hidden} />
       <DataSection ledger={ledger} update={update} />
@@ -207,7 +214,7 @@ function SyncSection({
   return (
     <Section title="Sincronizzazione con GitHub" icon={<Cloud size={15} aria-hidden />}>
       <p className="text-sm text-[var(--dim)]">
-        Ora i dati sono salvati solo su questo dispositivo. Collega una tua repo privata di GitHub (gratis) per salvarli lì e ritrovarli su iPhone, iPad e Mac. Solo tu potrai vederli.
+        Ora i dati sono salvati solo su questo dispositivo. Collega una tua repo privata di GitHub (gratis) per salvarli lì e ritrovarli su tutti i tuoi dispositivi. Solo tu potrai vederli.
       </p>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
         <li>
