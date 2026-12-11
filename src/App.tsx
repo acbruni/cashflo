@@ -455,7 +455,7 @@ export function App() {
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <picture className="shrink-0">
               <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
-              <img src="./logo.png" alt="" className="h-9 w-9 rounded-[10px] shadow-sm" />
+              <img src="./logo.png" alt="" className="h-9 w-9 rounded-full shadow-sm" />
             </picture>
             <h1 className="font-display truncate text-xl font-semibold">Cashflo</h1>
           </div>
