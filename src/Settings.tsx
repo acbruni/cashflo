@@ -914,55 +914,89 @@ function SyncSection({
 
   return (
     <Section title="Sincronizzazione con GitHub" icon={<Cloud size={15} aria-hidden />}>
-      <p className="text-sm leading-relaxed text-[var(--dim)]">
+      <p className="text-[15px] leading-snug text-[var(--dim)]">
         Ora i dati sono solo su questo dispositivo. Per ritrovarli anche sugli altri, collega una repository privata di
         GitHub chiamata <b>{DEFAULT_REPO}</b>. Segui i passaggi in ordine: prima crei la repository, poi il token, e
         solo alla fine torni in Wallet.
       </p>
-      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-        <li>
-          <a className="underline" href="https://github.com/login" target="_blank" rel="noreferrer">
-            Accedi a GitHub
-          </a>
-          . Se non hai un account,{" "}
-          <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
-            registrati gratis
-          </a>
-          , conferma l'email e poi accedi.
+      <ol className="mt-3.5 space-y-2.5">
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">1</span>
+          <span>
+            <a className="underline" href="https://github.com/login" target="_blank" rel="noreferrer">
+              Accedi a GitHub
+            </a>
+            . Se non hai un account,{" "}
+            <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
+              registrati gratis
+            </a>
+            , conferma l'email e poi accedi.
+          </span>
         </li>
-        <li>
-          Apri{" "}
-          <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
-            New repository
-          </a>
-          : il nome e la visibilità sono già compilati.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">2</span>
+          <span>
+            Apri{" "}
+            <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
+              New repository
+            </a>
+            : il nome e la visibilità sono già compilati.
+          </span>
         </li>
-        <li>
-          Imposta <i>Repository name</i> su <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
-          Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">3</span>
+          <span>
+            Imposta <i>Repository name</i> su <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
+            Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
+          </span>
         </li>
-        <li>
-          Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">4</span>
+          <span>
+            Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+          </span>
         </li>
-        <li>Premi <i>Generate new token</i>.</li>
-        <li>
-          In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
-          lascia il tuo nome utente.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">5</span>
+          <span>
+            Premi <i>Generate new token</i>.
+          </span>
         </li>
-        <li>
-          In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
-          seleziona solo <b>{DEFAULT_REPO}</b>.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">6</span>
+          <span>
+            In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
+            lascia il tuo nome utente.
+          </span>
         </li>
-        <li>
-          In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
-          altri permessi non servono: lasciali come sono.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">7</span>
+          <span>
+            In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
+            seleziona solo <b>{DEFAULT_REPO}</b>.
+          </span>
         </li>
-        <li>Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.</li>
-        <li>
-          Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">8</span>
+          <span>
+            In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
+            altri permessi non servono: lasciali come sono.
+          </span>
+        </li>
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">9</span>
+          <span>
+            Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
+          </span>
+        </li>
+        <li className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">10</span>
+          <span>
+            Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
+          </span>
         </li>
       </ol>
-      <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
+      <p className="mt-3.5 text-[15px] leading-snug text-[var(--dim)]">
         Il token scade dopo un anno. Quando succede, crea un nuovo token ripetendo i passaggi 4–9 e incollalo qui.
       </p>
       <form onSubmit={connect} className="mt-4 grid gap-2 sm:grid-cols-2">
