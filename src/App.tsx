@@ -44,7 +44,7 @@ type Modal =
   | null;
 
 export function App() {
-  const { ledger, update, config, setConfig, status, syncNow, monthKey } = useLedger();
+  const { ledger, update, config, setConfig, status, syncNow, deleteAll, monthKey } = useLedger();
   const [route, setRoute] = useState<Route>(readRoute);
   const { tab, sub } = route;
   const [hidden, setHidden] = useState(true);
@@ -319,6 +319,7 @@ export function App() {
               setConfig={setConfig}
               status={status}
               syncNow={() => void syncNow()}
+              onDeleteAll={deleteAll}
               hidden={hidden}
             />
           )}

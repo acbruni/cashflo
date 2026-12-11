@@ -28,6 +28,7 @@ Le impostazioni sono organizzate come un elenco di voci, ciascuna con una propri
 - account GitHub e sincronizzazione manuale
 - saldo iniziale del conto e dei contanti
 - esportazione in CSV, backup completo e importazione
+- cancellazione completa dei dati, locali o sincronizzati
 - guida all'uso, informativa sulla privacy e collegamento al codice sorgente
 
 ## Gestione dei dati e privacy
@@ -39,7 +40,10 @@ Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 - **Solo sul dispositivo.** Non è richiesto alcun account; i dati possono essere esportati in qualsiasi momento.
 - **In un repository privato GitHub.** I dati vengono sincronizzati tra tutti i dispositivi e ogni modifica è registrata nella cronologia del repository.
 
-In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Il token di accesso a GitHub è conservato esclusivamente sul dispositivo.
+In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Il token di accesso a GitHub è conservato
+esclusivamente sul dispositivo.
+
+In fondo alle Impostazioni, **Cancella tutto** elimina i dati da questo dispositivo e, se la sincronizzazione è attiva, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso dal dispositivo. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
 
 ### Configurazione della sincronizzazione
 

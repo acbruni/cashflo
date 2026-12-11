@@ -54,6 +54,7 @@ export type Ledger = {
   transactions: Tx[];
   rules: Rule[];
   budgets: Budget[];
+  clearedAt?: number;
 };
 
 export const emptyLedger = (): Ledger => ({
@@ -65,6 +66,7 @@ export const emptyLedger = (): Ledger => ({
   transactions: [],
   rules: [],
   budgets: [],
+  clearedAt: 0,
 });
 
 export const accountOf = (x: { account?: Account }): Account => x.account ?? "conto";
@@ -135,17 +137,19 @@ function mergeById<T extends { id: string; updatedAt: number }>(a: T[], b: T[]):
 }
 
 export function mergeLedgers(a: Ledger, b: Ledger): Ledger {
+  const clearedAt = Math.max(a.clearedAt ?? 0, b.clearedAt ?? 0);
   const newerBalance = b.initialBalanceUpdatedAt > a.initialBalanceUpdatedAt ? b : a;
   const newerCash = b.initialCashUpdatedAt > a.initialCashUpdatedAt ? b : a;
   return {
     version: 2,
-    initialBalanceCents: newerBalance.initialBalanceCents,
-    initialBalanceUpdatedAt: newerBalance.initialBalanceUpdatedAt,
-    initialCashCents: newerCash.initialCashCents,
-    initialCashUpdatedAt: newerCash.initialCashUpdatedAt,
-    transactions: mergeById(a.transactions, b.transactions),
-    rules: mergeById(a.rules, b.rules),
-    budgets: mergeById(a.budgets, b.budgets),
+    clearedAt,
+    initialBalanceCents: newerBalance.initialBalanceUpdatedAt > clearedAt ? newerBalance.initialBalanceCents : 0,
+    initialBalanceUpdatedAt: Math.max(newerBalance.initialBalanceUpdatedAt, clearedAt),
+    initialCashCents: newerCash.initialCashUpdatedAt > clearedAt ? newerCash.initialCashCents : 0,
+    initialCashUpdatedAt: Math.max(newerCash.initialCashUpdatedAt, clearedAt),
+    transactions: mergeById(a.transactions, b.transactions).filter((t) => t.updatedAt > clearedAt),
+    rules: mergeById(a.rules, b.rules).filter((r) => r.updatedAt > clearedAt),
+    budgets: mergeById(a.budgets, b.budgets).filter((x) => x.updatedAt > clearedAt),
   };
 }
 
@@ -162,6 +166,7 @@ export function serializeLedger(l: Ledger): string {
     `  "initialBalanceUpdatedAt": ${l.initialBalanceUpdatedAt},`,
     `  "initialCashCents": ${l.initialCashCents},`,
     `  "initialCashUpdatedAt": ${l.initialCashUpdatedAt},`,
+    `  "clearedAt": ${l.clearedAt ?? 0},`,
     `  "budgets": [${budgets.length ? "\n" + budgets.map((b) => "    " + JSON.stringify(b)).join(",\n") + "\n  " : ""}],`,
     `  "rules": [${rules.length ? "\n" + rules.map((r) => "    " + JSON.stringify(r)).join(",\n") + "\n  " : ""}],`,
     `  "transactions": [${txs.length ? "\n" + txs.map((t) => "    " + JSON.stringify(t)).join(",\n") + "\n  " : ""}]`,
@@ -191,6 +196,7 @@ export function parseLedger(raw: unknown): Ledger {
     initialBalanceUpdatedAt: Number(obj.initialBalanceUpdatedAt) || 0,
     initialCashCents: Number(obj.initialCashCents) || 0,
     initialCashUpdatedAt: Number(obj.initialCashUpdatedAt) || 0,
+    clearedAt: Number(obj.clearedAt) || 0,
     transactions: txs.filter(isTx),
     rules: rules.filter(isRule),
     budgets: budgets.filter(isBudget),
