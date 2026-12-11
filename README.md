@@ -1,6 +1,6 @@
 # Entrate e Spese
 
-Una piccola app per tenere traccia di entrate e uscite. La uso su iPhone, iPad e Mac.
+Una piccola app per tenere traccia di entrate e uscite. Per iPhone, iPad e Mac.
 
 👉 https://acbruni.github.io/entrate-e-spese/
 
