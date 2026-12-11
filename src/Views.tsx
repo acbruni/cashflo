@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Banknote,
   CalendarClock,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -31,7 +32,7 @@ import {
   type Scope,
 } from "./finance";
 import { HistorySection, type RowActions } from "./History";
-import { accountOf, todayLocal, type Account, type Ledger, type MoneyKind, type Rule } from "./ledger";
+import { accountIdOf, accountOf, activeBankAccounts, todayLocal, type Account, type BankAccount, type Ledger, type MoneyKind, type Rule } from "./ledger";
 import { fmt, fmtSigned, monthLabel, monthName } from "./ui";
 
 export type Tab = "conto" | "contanti";
@@ -44,8 +45,8 @@ export type ViewProps = {
   actions: RowActions;
   focusMonth: string | null;
   go: (t: Tab) => void;
-  onAdd: (kind: MoneyKind, account: Account) => void;
-  onRule: (rule: Rule | null) => void;
+  onAdd: (kind: MoneyKind, account: Account, accountId?: string) => void;
+  onRule: (rule: Rule | null, accountId?: string) => void;
   onTransfer: (dir: "prelievo" | "versamento") => void;
   onSettings: () => void;
 };
@@ -190,26 +191,26 @@ function RuleRow({ rule, hidden, onClick }: { rule: Rule; hidden: boolean; onCli
   );
 }
 
-export function AccountView(p: ViewProps) {
+function AccountContent({ p, account, single }: { p: ViewProps; account: BankAccount; single: boolean }) {
   const { ledger, hidden, monthKey } = p;
   const today = todayLocal();
-  const balance = balanceAt(ledger, "conto", today);
-  const endBalance = balanceAt(ledger, "conto", endOfMonth(monthKey));
+  const balance = balanceAt(ledger, account.id, today);
+  const endBalance = balanceAt(ledger, account.id, endOfMonth(monthKey));
   const rules = useMemo(
     () =>
       liveRules(ledger)
-        .filter((r) => r.active && r.kind === "spesa" && accountOf(r) === "conto")
+        .filter((r) => r.active && r.kind === "spesa" && accountIdOf(r) === account.id)
         .sort((a, b) => (nextDateOf(a) ?? "9").localeCompare(nextDateOf(b) ?? "9")),
-    [ledger],
+    [ledger, account.id],
   );
   const monthlyOut = rules.reduce((s, r) => s + monthlyCost(r), 0);
-  const cur = useMemo(() => monthsFor(liveTx(ledger), "conto", monthKey).current, [ledger, monthKey]);
+  const cur = useMemo(() => monthsFor(liveTx(ledger), account.id, monthKey).current, [ledger, account.id, monthKey]);
 
   return (
     <PageLayout
       side={
         <>
-          <Hero label="Saldo del conto" cents={balance} hidden={hidden} setHidden={p.setHidden}>
+          <Hero label={single ? "Saldo del conto" : `Saldo · ${account.name}`} cents={balance} hidden={hidden} setHidden={p.setHidden}>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <Stat label={`Entrate · ${monthName(monthKey).toLowerCase()}`} cents={cur.inc} hidden={hidden} tone="in" icon={<ArrowUpRight size={14} aria-hidden />} />
               <Stat label={`Uscite · ${monthName(monthKey).toLowerCase()}`} cents={cur.exp} hidden={hidden} tone="out" icon={<ArrowDownLeft size={14} aria-hidden />} />
@@ -228,7 +229,7 @@ export function AccountView(p: ViewProps) {
                 action={
                   <span className="flex items-center gap-2">
                     {rules.length > 0 && <span className="text-sm tabular-nums text-[var(--dim)]">{fmt(monthlyOut, hidden)}/mese</span>}
-                    <button type="button" onClick={() => p.onRule(null)} aria-label="Nuovo abbonamento" className="icon-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-alt)]">
+                    <button type="button" onClick={() => p.onRule(null, account.id)} aria-label="Nuovo abbonamento" className="icon-btn flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-alt)]">
                       <Plus size={17} aria-hidden />
                     </button>
                   </span>
@@ -246,13 +247,52 @@ export function AccountView(p: ViewProps) {
       main={
         <>
           <div>
-            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto")} />
-            <FixedAddButton onClick={() => p.onAdd("spesa", "conto")} />
-            <HistorySection ledger={ledger} scope="conto" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
+            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto", account.id)} />
+            <FixedAddButton onClick={() => p.onAdd("spesa", "conto", account.id)} />
+            <HistorySection ledger={ledger} scope={account.id} hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
           </div>
         </>
       }
     />
+  );
+}
+
+export function AccountView(p: ViewProps) {
+  const accounts = activeBankAccounts(p.ledger);
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  if (accounts.length === 1) return <AccountContent p={p} account={accounts[0]!} single />;
+  const open = accounts.some((a) => a.id === openId) ? openId : null;
+  return (
+    <div className="space-y-4">
+      {accounts.map((account) => {
+        const isOpen = account.id === open;
+        const balance = balanceAt(p.ledger, account.id, todayLocal());
+        return (
+          <section key={account.id} aria-label={account.name} className="card overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => setOpenId(isOpen ? null : account.id)}
+              className="row-btn flex w-full items-center gap-3.5 px-4 py-4 text-left"
+            >
+              <span className="settings-icon flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] text-white" aria-hidden>
+                <Landmark size={19} />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{account.name}</span>
+              <span className="font-display shrink-0 text-lg font-semibold tabular-nums" style={{ color: p.hidden ? "var(--dim)" : balance < 0 ? "var(--expense)" : "var(--text)" }}>
+                {fmt(balance, p.hidden)}
+              </span>
+              <ChevronDown size={20} aria-hidden className="shrink-0 text-[var(--dim)] transition-transform" style={isOpen ? { transform: "rotate(180deg)" } : undefined} />
+            </button>
+            {isOpen && (
+              <div className="border-t border-[var(--border)] p-4">
+                <AccountContent p={p} account={account} single={false} />
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

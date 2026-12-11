@@ -1,5 +1,7 @@
 import {
+  accountIdOf,
   accountOf,
+  activeBankAccounts,
   currentMonthKey,
   shiftMonthKey,
   todayLocal,
@@ -9,7 +11,7 @@ import {
   type Tx,
 } from "./ledger";
 
-export type Scope = "tutto" | Account;
+export type Scope = string;
 
 export const liveTx = (l: Ledger) => l.transactions.filter((t) => !t.deleted);
 export const liveRules = (l: Ledger) => l.rules.filter((r) => !r.deleted);
@@ -17,21 +19,25 @@ export const liveRules = (l: Ledger) => l.rules.filter((r) => !r.deleted);
 export function signed(tx: Tx, scope: Scope): number {
   if (tx.kind === "trasferimento") {
     if (scope === "tutto") return 0;
-    return accountOf(tx) === scope ? tx.amountCents : -tx.amountCents;
+    if (scope === "contanti") return accountOf(tx) === "contanti" ? tx.amountCents : -tx.amountCents;
+    if (accountIdOf(tx) !== scope) return 0;
+    return accountOf(tx) === "conto" ? tx.amountCents : -tx.amountCents;
   }
-  if (scope !== "tutto" && accountOf(tx) !== scope) return 0;
+  if (scope !== "tutto" && accountIdOf(tx) !== scope) return 0;
   return tx.kind === "entrata" ? tx.amountCents : -tx.amountCents;
 }
 
 export function inScope(tx: Tx, scope: Scope): boolean {
   if (scope === "tutto") return true;
-  return tx.kind === "trasferimento" || accountOf(tx) === scope;
+  if (tx.kind === "trasferimento") return scope === "contanti" || accountIdOf(tx) === scope;
+  return accountIdOf(tx) === scope;
 }
 
 export function initialFor(l: Ledger, scope: Scope): number {
-  if (scope === "conto") return l.initialBalanceCents;
+  const accounts = activeBankAccounts(l);
   if (scope === "contanti") return l.initialCashCents;
-  return l.initialBalanceCents + l.initialCashCents;
+  if (scope === "tutto") return accounts.reduce((s, a) => s + a.initialBalanceCents, 0) + l.initialCashCents;
+  return accounts.find((a) => a.id === scope)?.initialBalanceCents ?? 0;
 }
 
 export function balanceAt(l: Ledger, scope: Scope, iso: string): number {
@@ -91,7 +97,7 @@ export function upcoming(l: Ledger, scope: Scope, toIso: string): Occurrence[] {
   const today = todayLocal();
   const materializedUntil = currentMonthKey();
   const out: Occurrence[] = [];
-  const rules = liveRules(l).filter((r) => r.active && (scope === "tutto" || accountOf(r) === scope));
+  const rules = liveRules(l).filter((r) => r.active && (scope === "tutto" || accountIdOf(r) === scope));
   const byId = new Map(rules.map((r) => [r.id, r]));
   for (const t of liveTx(l)) {
     if (t.date <= today || t.date > toIso || !t.ruleId) continue;

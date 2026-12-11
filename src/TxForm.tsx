@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import { accountOf, todayLocal, type Account, type MoneyKind, type Tx } from "./ledger";
+import { accountIdOf, accountOf, todayLocal, type Account, type BankAccount, type MoneyKind, type Tx } from "./ledger";
 import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./ui";
 
 export const DEFAULT_CATEGORIES: Record<MoneyKind, string[]> = {
@@ -13,6 +13,7 @@ const NEW_CATEGORY = "__nuova__";
 export type TxDraft = {
   kind: MoneyKind;
   account: Account;
+  accountId?: string;
   amountCents: number;
   category: string;
   date: string;
@@ -39,6 +40,8 @@ export function TxForm({
   editing,
   initialKind = "spesa",
   initialAccount = "conto",
+  initialAccountId,
+  accounts = [],
   usedCategories,
   onSave,
   onClose,
@@ -46,6 +49,8 @@ export function TxForm({
   editing: Tx | null;
   initialKind?: MoneyKind;
   initialAccount?: Account;
+  initialAccountId?: string;
+  accounts?: BankAccount[];
   usedCategories: Record<MoneyKind, string[]>;
   onSave: (draft: TxDraft) => void;
   onClose: () => void;
@@ -53,6 +58,9 @@ export function TxForm({
   const startKind: MoneyKind = editing && editing.kind !== "trasferimento" ? editing.kind : initialKind;
   const [kind, setKind] = useState<MoneyKind>(startKind);
   const [account, setAccount] = useState<Account>(editing ? accountOf(editing) : initialAccount);
+  const [accountId, setAccountId] = useState<string>(
+    editing ? accountIdOf(editing) : (initialAccountId ?? accounts[0]?.id ?? "conto-1"),
+  );
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
   const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORIES[startKind][0]!);
   const [newCat, setNewCat] = useState("");
@@ -89,7 +97,16 @@ export function TxForm({
     const cat = (addingCat ? newCat : category).trim().slice(0, 40);
     if (!cat) return setError("Scrivi il nome della nuova categoria.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Scegli una data.");
-    onSave({ kind, account, amountCents: cents, category: cat, date, note: note.trim().slice(0, 200), recurring: false });
+    onSave({
+      kind,
+      account,
+      accountId: account === "conto" ? accountId : undefined,
+      amountCents: cents,
+      category: cat,
+      date,
+      note: note.trim().slice(0, 200),
+      recurring: false,
+    });
   };
 
   const formTitle = editing ? "Modifica movimento" : "Nuovo movimento";
@@ -174,15 +191,31 @@ export function TxForm({
           )}
           <label className={`${row} relative`}>
             <span className="flex-1 text-[15px]">{income ? "Ricevuto su" : "Pagato con"}</span>
-            <span className="text-[15px] text-[var(--dim)]">{account === "conto" ? "Conto" : "Contanti"}</span>
+            <span className="max-w-[55%] truncate text-[15px] text-[var(--dim)]">
+              {account === "contanti" ? "Contanti" : accounts.length > 1 ? (accounts.find((a) => a.id === accountId)?.name ?? "Conto") : "Conto"}
+            </span>
             <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
             <select
               aria-label={income ? "Ricevuto su" : "Pagato con"}
-              value={account}
-              onChange={(e) => { setAccount(e.target.value as Account); }}
+              value={account === "contanti" ? "contanti" : accountId}
+              onChange={(e) => {
+                if (e.target.value === "contanti") setAccount("contanti");
+                else {
+                  setAccount("conto");
+                  setAccountId(e.target.value);
+                }
+              }}
               className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
             >
-              <option value="conto">Conto</option>
+              {accounts.length > 1 ? (
+                accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))
+              ) : (
+                <option value={accounts[0]?.id ?? "conto-1"}>Conto</option>
+              )}
               <option value="contanti">Contanti</option>
             </select>
           </label>

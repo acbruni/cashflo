@@ -122,12 +122,14 @@ export type RuleDraft = {
 
 export function RuleForm({
   editing,
+  accountName,
   usedCategories,
   onSave,
   onDelete,
   onClose,
 }: {
   editing: Rule | null;
+  accountName?: string;
   usedCategories: Record<MoneyKind, string[]>;
   onSave: (d: RuleDraft) => void;
   onDelete: (() => void) | null;
@@ -175,6 +177,12 @@ export function RuleForm({
         <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(""); }} color={color} label="Importo in euro" />
         <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
           <TextRow label="Nome" value={name} onChange={(v) => { setName(v); setError(""); }} placeholder="Netflix, palestra…" />
+          {accountName && (
+            <div className={row}>
+              <span className="flex-1 text-[15px]">Conto</span>
+              <span className="max-w-[55%] truncate text-[15px] text-[var(--dim)]">{accountName}</span>
+            </div>
+          )}
           <SelectRow label="Categoria" shown={addingCat ? "Nuova categoria" : category} value={category} onChange={(v) => { setCategory(v); setError(""); }}>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
             <option value={NEW_CATEGORY}>Nuova categoria…</option>

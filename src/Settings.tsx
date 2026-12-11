@@ -23,6 +23,7 @@ import {
   Landmark,
   Pencil,
   LogOut,
+  Plus,
   QrCode,
   RefreshCw,
   Repeat,
@@ -44,7 +45,7 @@ import {
   SyncError,
   type SyncConfig,
 } from "./github";
-import { mergeLedgers, parseCsv, parseLedger, serializeLedger, type Ledger } from "./ledger";
+import { accountIdOf, activeBankAccounts, mergeLedgers, parseCsv, parseLedger, serializeLedger, uid, type BankAccount, type Ledger } from "./ledger";
 import type { SyncStatus } from "./useLedger";
 import { centsToInput, fmt, parseAmountToCents, Sheet } from "./ui";
 
@@ -73,6 +74,7 @@ async function shareOrDownload(file: ExportFile) {
 
 export function buildCsv(l: Ledger): ExportFile {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const accounts = activeBankAccounts(l);
   const rows = l.transactions.filter((t) => !t.deleted).sort((a, b) => b.date.localeCompare(a.date));
   const lines = [
     "Data;Tipo;Conto;Categoria;Importo (€);Nota",
@@ -80,7 +82,11 @@ export function buildCsv(l: Ledger): ExportFile {
       [
         t.date,
         t.kind === "entrata" ? "Entrata" : t.kind === "spesa" ? "Spesa" : "Trasferimento",
-        (t.account ?? "conto") === "contanti" ? "Contanti" : "Conto",
+        (t.account ?? "conto") === "contanti"
+          ? "Contanti"
+          : accounts.length > 1
+            ? (accounts.find((a) => a.id === accountIdOf(t))?.name ?? "Conto")
+            : "Conto",
         cell(t.category),
         (t.amountCents / 100).toFixed(2).replace(".", ","),
         cell(t.note),
@@ -140,9 +146,9 @@ function Row({
   );
 }
 
-export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella";
+export type SettingsPage = null | "github" | "conto" | `conto/${string}` | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella" | "nuovo-conto";
 type Page = SettingsPage;
-export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
+export const SETTINGS_TITLE: Record<string, string> = {
   github: "Account GitHub",
   conto: "Saldo iniziale",
   contanti: "Contanti iniziali",
@@ -150,6 +156,7 @@ export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
   privacy: "Privacy",
   cerca: "Cerca",
   cancella: "Cancella tutto",
+  "nuovo-conto": "Nuovo conto",
 };
 
 export function SettingsView({
@@ -177,6 +184,64 @@ export function SettingsView({
 }) {
   const setPage = open;
   const [msg, setMsg] = useState("");
+  const accounts = activeBankAccounts(ledger);
+  const selectedAccountId = page?.startsWith("conto/") ? page.slice("conto/".length) : null;
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0]!;
+  const saveAccount = (account: BankAccount, name: string, cents: number) => {
+    const now = Date.now();
+    update((l) => {
+      const next = activeBankAccounts(l).map((a) =>
+        a.id === account.id
+          ? { ...a, name: name.trim() || a.name, initialBalanceCents: cents, initialBalanceUpdatedAt: now, updatedAt: now }
+          : a.updatedAt > 0
+            ? a
+            : { ...a, updatedAt: now },
+      );
+      const first = next[0]!;
+      return { ...l, accounts: next, initialBalanceCents: first.initialBalanceCents, initialBalanceUpdatedAt: first.initialBalanceUpdatedAt };
+    });
+    setPage(null);
+  };
+  const addAccount = (name: string, cents: number) => {
+    const now = Date.now();
+    update((l) => {
+      const list = activeBankAccounts(l).map((a) => (a.updatedAt > 0 ? a : { ...a, updatedAt: now }));
+      const created: BankAccount = {
+        id: uid(),
+        name: name.trim() || `Conto ${list.length + 1}`,
+        initialBalanceCents: cents,
+        initialBalanceUpdatedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const next = [...list, created];
+      const first = next[0]!;
+      return { ...l, accounts: next, initialBalanceCents: first.initialBalanceCents, initialBalanceUpdatedAt: first.initialBalanceUpdatedAt };
+    });
+    setPage(null);
+  };
+  const deleteAccount = (account: BankAccount) => {
+    const now = Date.now();
+    update((l) => {
+      const list = activeBankAccounts(l);
+      if (list.length <= 1) return l;
+      const next = list.map((a) => (a.id === account.id ? { ...a, deleted: true, updatedAt: now } : a));
+      const first = next.find((a) => !a.deleted)!;
+      return {
+        ...l,
+        accounts: next,
+        initialBalanceCents: first.initialBalanceCents,
+        initialBalanceUpdatedAt: first.initialBalanceUpdatedAt,
+        transactions: l.transactions.map((x) =>
+          !x.deleted && accountIdOf(x) === account.id ? { ...x, deleted: true, updatedAt: now } : x,
+        ),
+        rules: l.rules.map((x) =>
+          !x.deleted && accountIdOf(x) === account.id ? { ...x, active: false, deleted: true, updatedAt: now } : x,
+        ),
+      };
+    });
+    setPage(null);
+  };
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onFile = async (file: File) => {
@@ -192,6 +257,7 @@ export function SettingsView({
           initialCashUpdatedAt: now,
           transactions: incoming.transactions.map((t) => ({ ...t, updatedAt: now })),
           rules: incoming.rules.map((r) => ({ ...r, updatedAt: now })),
+          accounts: activeBankAccounts(incoming).map((a) => ({ ...a, initialBalanceUpdatedAt: now, updatedAt: now })),
         };
         update((l) => mergeLedgers(l, stamped));
         setMsg(`Importati ${incoming.transactions.length} movimenti.`);
@@ -248,8 +314,17 @@ export function SettingsView({
             {config && <Row icon={<RefreshCw size={17} />} label="Sincronizza ora" value={syncValue} onClick={syncNow} chevron={false} />}
           </Group>
           <Group title="Saldi iniziali">
-            <Row icon={<Landmark size={17} />} label="Conto" value={fmt(ledger.initialBalanceCents, hidden)} onClick={() => setPage("conto")} />
+            {accounts.map((account) => (
+              <Row
+                key={account.id}
+                icon={<Landmark size={17} />}
+                label={account.name}
+                value={fmt(account.initialBalanceCents, hidden)}
+                onClick={() => setPage(`conto/${account.id}`)}
+              />
+            ))}
             <Row icon={<Banknote size={17} />} label="Contanti" value={fmt(ledger.initialCashCents, hidden)} onClick={() => setPage("contanti")} />
+            <Row icon={<Plus size={17} />} label="Aggiungi conto" onClick={() => setPage("nuovo-conto")} />
           </Group>
           <Group title="Dati">
             <Row icon={<Download size={17} />} label="Esporta CSV" chevron={false} onClick={() => void shareOrDownload(buildCsv(ledger))} />
@@ -294,7 +369,28 @@ export function SettingsView({
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
-      {page === "conto" && <AmountPage label="Saldo del conto da cui partire" cents={ledger.initialBalanceCents} onSave={(c) => { update((l) => ({ ...l, initialBalanceCents: c, initialBalanceUpdatedAt: Date.now() })); setPage(null); }} />}
+      {(page === "conto" || page?.startsWith("conto/")) && (
+        <AccountPage
+          account={selectedAccount}
+          canDelete={accounts.length > 1}
+          deleteHasData={
+            ledger.transactions.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id) ||
+            ledger.rules.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id)
+          }
+          onSave={(name, cents) => saveAccount(selectedAccount, name, cents)}
+          onDelete={() => deleteAccount(selectedAccount)}
+        />
+      )}
+      {page === "nuovo-conto" && (
+        <AccountPage
+          account={null}
+          suggestedName={`Conto ${accounts.length + 1}`}
+          canDelete={false}
+          deleteHasData={false}
+          onSave={addAccount}
+          onDelete={null}
+        />
+      )}
       {page === "contanti" && <AmountPage label="Contanti da cui partire" cents={ledger.initialCashCents} onSave={(c) => { update((l) => ({ ...l, initialCashCents: c, initialCashUpdatedAt: Date.now() })); setPage(null); }} />}
       {page === "aiuto" && <HelpPage />}
       {page === "privacy" && <PrivacyPage />}
@@ -387,6 +483,101 @@ function DeletePage({
   );
 }
 
+function AccountPage({
+  account,
+  suggestedName,
+  canDelete,
+  deleteHasData,
+  onSave,
+  onDelete,
+}: {
+  account: BankAccount | null;
+  suggestedName?: string;
+  canDelete: boolean;
+  deleteHasData: boolean;
+  onSave: (name: string, cents: number) => void;
+  onDelete: (() => void) | null;
+}) {
+  const [name, setName] = useState(account?.name ?? "");
+  const [value, setValue] = useState(account ? centsToInput(account.initialBalanceCents) : "");
+  const [msg, setMsg] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const c = parseAmountToCents(value, true);
+    if (c === null) return setMsg("Importo non valido.");
+    onSave(name.trim() || suggestedName || account?.name || "Conto", c);
+  };
+  return (
+    <form onSubmit={save} className="card px-5 pb-5 pt-6">
+      <label className="block text-center text-sm text-[var(--dim)]" htmlFor="nome-conto">
+        Nome del conto
+      </label>
+      <input
+        id="nome-conto"
+        type="text"
+        maxLength={40}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder={suggestedName ?? "Conto"}
+        className="field mt-2 w-full text-center"
+      />
+      <label className="mt-5 block text-center text-sm text-[var(--dim)]" htmlFor="saldo-iniziale-conto">
+        {account ? "Saldo da cui partire" : "Quanto c'è adesso su questo conto"}
+      </label>
+      <div className="mt-2 flex items-baseline justify-center gap-1.5">
+        <input
+          id="saldo-iniziale-conto"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setMsg("");
+          }}
+          placeholder="0,00"
+          className="font-display min-w-0 max-w-full bg-transparent text-center text-[44px] font-bold outline-none"
+          style={{ width: `${Math.max(4, value.length) + 0.5}ch` }}
+        />
+        <span className="font-display text-[32px] font-bold">€</span>
+      </div>
+      {msg && (
+        <p role="alert" className="mt-1 text-center text-sm text-[var(--expense)]">
+          {msg}
+        </p>
+      )}
+      <button type="submit" className="btn-primary mt-5 w-full">
+        {account ? "Salva" : "Aggiungi conto"}
+      </button>
+      {account && canDelete && onDelete && !confirmDelete && (
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--surface-alt)] text-[15px] text-[var(--expense)]"
+        >
+          <Trash2 size={16} aria-hidden /> Elimina conto
+        </button>
+      )}
+      {account && canDelete && onDelete && confirmDelete && (
+        <div className="mt-4">
+          <p className="mb-3 text-center text-sm">
+            {deleteHasData
+              ? "Verranno eliminati anche tutti i movimenti e gli abbonamenti di questo conto."
+              : "Eliminare questo conto?"}
+          </p>
+          <div className="flex justify-center gap-2">
+          <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+            Annulla
+          </button>
+            <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>
+              Sì, elimina
+            </button>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
+
 function AmountPage({ label, cents, onSave }: { label: string; cents: number; onSave: (c: number) => void }) {
   const [value, setValue] = useState(centsToInput(cents));
   const [msg, setMsg] = useState("");
@@ -405,7 +596,7 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
           inputMode="decimal"
           value={value}
           onChange={(e) => { setValue(e.target.value); setMsg(""); }}
-          className="font-display min-w-0 max-w-full bg-transparent text-right text-[44px] font-bold outline-none"
+          className="font-display min-w-0 max-w-full bg-transparent text-center text-[44px] font-bold outline-none"
           style={{ width: `${Math.max(4, value.length) + 0.5}ch` }}
         />
         <span className="font-display text-[32px] font-bold">€</span>
@@ -419,7 +610,7 @@ function AmountPage({ label, cents, onSave }: { label: string; cents: number; on
 const PRIVACY: [ReactNode, string, string][] = [
   [<Code size={17} />, "Open source", "Il codice di Wallet è pubblico su GitHub: chiunque può leggerlo e verificare cosa fa l'app."],
   [<Smartphone size={17} />, "Dati sul tuo dispositivo", "Wallet non ha un server. I movimenti sono salvati nel browser di questo dispositivo e non lasciano il telefono o il computer, a meno che tu non scelga di sincronizzarli."],
-  [<Cloud size={17} />, "Sincronizzazione facoltativa", "Se colleghi GitHub, i dati vengono scritti direttamente nella tua repository privata, senza passare da altri servizi. Solo tu puoi vederla."],
+  [<Cloud size={17} />, "Sincronizzazione facoltativa", "Se colleghi GitHub, i dati vengono scritti direttamente nella tua repository privata, senza passare da altri servizi. Solo tu puoi vederla. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso file e vengono cancellati con Cancella tutto."],
   [<KeyRound size={17} />, "Il tuo token", "Il token di GitHub resta salvato solo su questo dispositivo e può accedere unicamente alla repository dei dati che hai scelto. Puoi revocarlo in qualsiasi momento dalle impostazioni di GitHub."],
   [<QrCode size={17} />, "Il codice QR", "Il codice QR per collegare un altro dispositivo contiene il tuo token di GitHub: chi lo inquadra può collegarsi alla repository dei tuoi dati. Trattalo come una password: non mostrarlo, fotografarlo o inviarlo ad altri. Se sospetti che qualcuno l'abbia visto, revoca il token dalle impostazioni di GitHub e creane uno nuovo."],
   [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
@@ -463,6 +654,16 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         title: "Aggiungere un movimento",
         text: "Ogni entrata o uscita del conto si registra in pochi secondi.",
         steps: ["Tocca Aggiungi movimento.", "Scegli Uscita o Entrata e scrivi l'importo.", "Scegli la categoria (o creane una nuova), la data ed eventualmente una nota.", "Tocca Aggiungi."],
+      },
+      {
+        icon: <Landmark size={17} />,
+        title: "Più conti",
+        text: "Se hai più di un conto, aggiungilo da Impostazioni › Saldi iniziali › Aggiungi conto, con un nome e quanto c'è sopra all'inizio. Da quel momento la pagina Conto diventa una lista: tocchi un conto e si apre il suo contenuto, con saldo, abbonamenti, movimenti e storico solo di quel conto; se ne apre uno alla volta. Con un conto solo, invece, resta tutto com'era. Dalle Impostazioni puoi anche rinominare un conto, correggerne il saldo iniziale o eliminarlo con i suoi movimenti e abbonamenti; deve però restare almeno un conto.",
+        steps: [
+          "Apri Impostazioni › Saldi iniziali.",
+          "Tocca Aggiungi conto, scrivi il nome e quanto c'è adesso sul conto.",
+          "Nella pagina Conto, tocca il conto che vuoi aprire.",
+        ],
       },
       {
         icon: <CalendarClock size={17} />,

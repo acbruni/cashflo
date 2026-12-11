@@ -7,6 +7,7 @@ export type Tx = {
   id: string;
   kind: Kind;
   account?: Account;
+  accountId?: string;
   amountCents: number;
   category: string;
   date: string;
@@ -21,6 +22,7 @@ export type Rule = {
   id: string;
   kind: MoneyKind;
   account?: Account;
+  accountId?: string;
   every?: Frequency;
   amountCents: number;
   category: string;
@@ -32,6 +34,27 @@ export type Rule = {
   deleted?: boolean;
 };
 
+export type BankAccount = {
+  id: string;
+  name: string;
+  initialBalanceCents: number;
+  initialBalanceUpdatedAt: number;
+  createdAt: number;
+  updatedAt: number;
+  deleted?: boolean;
+};
+
+export const DEFAULT_ACCOUNT_ID = "conto-1";
+
+export const defaultBankAccount = (initialBalanceCents = 0, updatedAt = 0): BankAccount => ({
+  id: DEFAULT_ACCOUNT_ID,
+  name: "Conto",
+  initialBalanceCents,
+  initialBalanceUpdatedAt: updatedAt,
+  createdAt: 0,
+  updatedAt,
+});
+
 export type Ledger = {
   version: 2;
   initialBalanceCents: number;
@@ -40,6 +63,7 @@ export type Ledger = {
   initialCashUpdatedAt: number;
   transactions: Tx[];
   rules: Rule[];
+  accounts: BankAccount[];
   clearedAt?: number;
 };
 
@@ -51,10 +75,22 @@ export const emptyLedger = (): Ledger => ({
   initialCashUpdatedAt: 0,
   transactions: [],
   rules: [],
+  accounts: [],
   clearedAt: 0,
 });
 
 export const accountOf = (x: { account?: Account }): Account => x.account ?? "conto";
+
+export const accountIdOf = (x: { account?: Account; accountId?: string }): string =>
+  accountOf(x) === "contanti" ? "contanti" : (x.accountId ?? DEFAULT_ACCOUNT_ID);
+
+export function activeBankAccounts(l: Ledger): BankAccount[] {
+  const list = (l.accounts ?? [])
+    .filter((a) => !a.deleted)
+    .map((a) => (a.id === DEFAULT_ACCOUNT_ID && a.name === "Conto 1" ? { ...a, name: "Conto" } : a))
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  return list.length > 0 ? list : [defaultBankAccount(l.initialBalanceCents, l.initialBalanceUpdatedAt)];
+}
 
 export function uid(): string {
   const c = globalThis.crypto;
@@ -94,6 +130,7 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
           id,
           kind: rule.kind,
           account: accountOf(rule),
+          accountId: accountOf(rule) === "conto" ? accountIdOf(rule) : undefined,
           amountCents: rule.amountCents,
           category: rule.category,
           date: `${key}-${String(day).padStart(2, "0")}`,
@@ -134,6 +171,7 @@ export function mergeLedgers(a: Ledger, b: Ledger): Ledger {
     initialCashUpdatedAt: Math.max(newerCash.initialCashUpdatedAt, clearedAt),
     transactions: mergeById(a.transactions, b.transactions).filter((t) => t.updatedAt > clearedAt),
     rules: mergeById(a.rules, b.rules).filter((r) => r.updatedAt > clearedAt),
+    accounts: mergeById(a.accounts ?? [], b.accounts ?? []).filter((x) => x.updatedAt > clearedAt),
   };
 }
 
@@ -142,15 +180,17 @@ export function serializeLedger(l: Ledger): string {
     (x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id),
   );
   const rules = [...l.rules].sort((x, y) => x.id.localeCompare(y.id));
+  const accounts = [...(l.accounts ?? [])].sort((x, y) => x.createdAt - y.createdAt || x.id.localeCompare(y.id));
   const lines = [
     "{",
-    `  "version": 2,`,
+    `  "version": 3,`,
     `  "initialBalanceCents": ${l.initialBalanceCents},`,
     `  "initialBalanceUpdatedAt": ${l.initialBalanceUpdatedAt},`,
     `  "initialCashCents": ${l.initialCashCents},`,
     `  "initialCashUpdatedAt": ${l.initialCashUpdatedAt},`,
     `  "clearedAt": ${l.clearedAt ?? 0},`,
     `  "rules": [${rules.length ? "\n" + rules.map((r) => "    " + JSON.stringify(r)).join(",\n") + "\n  " : ""}],`,
+    `  "accounts": [${accounts.length ? "\n" + accounts.map((a) => "    " + JSON.stringify(a)).join(",\n") + "\n  " : ""}],`,
     `  "transactions": [${txs.length ? "\n" + txs.map((t) => "    " + JSON.stringify(t)).join(",\n") + "\n  " : ""}]`,
     "}",
     "",
@@ -168,9 +208,10 @@ export function parseLedger(raw: unknown): Ledger {
   const obj = raw as Record<string, unknown>;
   const now = Date.now();
   if (obj.version === 1) return fromV1Backup(obj, now);
-  if (obj.version !== 2) throw new Error("Versione del file non riconosciuta");
+  if (obj.version !== 2 && obj.version !== 3) throw new Error("Versione del file non riconosciuta");
   const txs = Array.isArray(obj.transactions) ? obj.transactions : [];
   const rules = Array.isArray(obj.rules) ? obj.rules : [];
+  const accounts = (Array.isArray(obj.accounts) ? obj.accounts : []).filter(isBankAccount);
   return {
     version: 2,
     initialBalanceCents: Number(obj.initialBalanceCents) || 0,
@@ -180,7 +221,20 @@ export function parseLedger(raw: unknown): Ledger {
     clearedAt: Number(obj.clearedAt) || 0,
     transactions: txs.filter(isTx),
     rules: rules.filter(isRule),
+    accounts:
+      accounts.length > 0
+        ? accounts
+        : [defaultBankAccount(Number(obj.initialBalanceCents) || 0, Number(obj.initialBalanceUpdatedAt) || 0)],
   };
+}
+
+function isBankAccount(a: unknown): a is BankAccount {
+  const x = a as BankAccount;
+  return (
+    !!x && typeof x.id === "string" && typeof x.name === "string" &&
+    Number.isInteger(x.initialBalanceCents) && typeof x.initialBalanceUpdatedAt === "number" &&
+    typeof x.createdAt === "number" && typeof x.updatedAt === "number"
+  );
 }
 
 function isTx(t: unknown): t is Tx {
@@ -279,6 +333,7 @@ export function parseCsv(text: string): Tx[] {
       id: uid(),
       kind: /entrat/i.test(tipo) ? "entrata" : /trasfer/i.test(tipo) ? "trasferimento" : "spesa",
       account: /contant/i.test(acc) ? "contanti" : "conto",
+      accountId: /contant/i.test(acc) ? undefined : DEFAULT_ACCOUNT_ID,
       amountCents: Math.abs(cents),
       category: category || "Altro",
       date,
