@@ -146,7 +146,7 @@ function Row({
   );
 }
 
-export type SettingsPage = null | "github" | "conto" | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella" | "nuovo-conto";
+export type SettingsPage = null | "github" | "conto" | `conto/${string}` | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella" | "nuovo-conto";
 type Page = SettingsPage;
 export const SETTINGS_TITLE: Record<Exclude<SettingsPage, null>, string> = {
   github: "Account GitHub",
@@ -184,8 +184,8 @@ export function SettingsView({
 }) {
   const setPage = open;
   const [msg, setMsg] = useState("");
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const accounts = activeBankAccounts(ledger);
+  const selectedAccountId = page?.startsWith("conto/") ? page.slice("conto/".length) : null;
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0]!;
   const saveAccount = (account: BankAccount, name: string, cents: number) => {
     const now = Date.now();
@@ -320,10 +320,7 @@ export function SettingsView({
                 icon={<Landmark size={17} />}
                 label={accounts.length > 1 ? account.name : "Conto"}
                 value={fmt(account.initialBalanceCents, hidden)}
-                onClick={() => {
-                  setSelectedAccountId(account.id);
-                  setPage("conto");
-                }}
+                onClick={() => setPage(`conto/${account.id}`)}
               />
             ))}
             <Row icon={<Banknote size={17} />} label="Contanti" value={fmt(ledger.initialCashCents, hidden)} onClick={() => setPage("contanti")} />
@@ -372,7 +369,7 @@ export function SettingsView({
         </div>
       )}
       {page === "github" && <SyncSection config={config} setConfig={setConfig} status={status} syncNow={syncNow} />}
-      {page === "conto" && (
+      {(page === "conto" || page?.startsWith("conto/")) && (
         <AccountPage
           account={selectedAccount}
           canDelete={accounts.length > 1}

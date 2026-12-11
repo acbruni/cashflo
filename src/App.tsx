@@ -21,10 +21,16 @@ const PAGE: Record<Section, { title: string }> = {
 };
 
 const readRoute = (): Route => {
-  const [head = "", sub = ""] = location.hash.replace(/^#\/?/, "").split("/");
-  if (head === "impostazioni") return { tab: "impostazioni", sub: (sub in SETTINGS_TITLE ? sub : null) as SettingsPage };
+  const [head = "", sub = "", arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  if (head === "impostazioni") {
+    if (sub === "conto" && arg) return { tab: "impostazioni", sub: `conto/${arg}` as SettingsPage };
+    return { tab: "impostazioni", sub: (sub in SETTINGS_TITLE ? sub : null) as SettingsPage };
+  }
   return { tab: TABS.find((t) => t.id === head)?.id ?? "conto", sub: null };
 };
+
+const settingsTitle = (sub: SettingsPage): string =>
+  sub?.startsWith("conto/") ? SETTINGS_TITLE.conto : sub ? SETTINGS_TITLE[sub as keyof typeof SETTINGS_TITLE] : "";
 const readTab = () => readRoute().tab;
 
 function syncInfo(status: SyncStatus) {
@@ -66,7 +72,7 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    document.title = tab === "conto" && !sub ? "Wallet" : `${sub ? SETTINGS_TITLE[sub] : PAGE[tab].title} · Wallet`;
+    document.title = tab === "conto" && !sub ? "Wallet" : `${sub ? settingsTitle(sub) : PAGE[tab].title} · Wallet`;
   }, [tab, sub]);
 
   const go = useCallback((t: string) => {
@@ -348,7 +354,7 @@ export function App() {
               </a>
             )}
             <h1 className="font-display text-[30px] font-bold leading-tight tracking-tight">
-              {sub ? SETTINGS_TITLE[sub] : PAGE[tab].title}
+              {sub ? settingsTitle(sub) : PAGE[tab].title}
             </h1>
           </div>
         </div>
