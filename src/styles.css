@@ -115,16 +115,16 @@ h1, h2, h3, .brand-name { font-family: var(--font-serif-display); letter-spacing
 @layer components {
 .card {
   background: var(--glass-sheen), var(--glass);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
   border: 1px solid var(--glass-edge);
   border-radius: 22px;
   box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgb(255 255 255 / 0.1), var(--shadow);
 }
 .stat {
   box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px rgb(255 255 255 / 0.18);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .hero {
   background:
@@ -145,7 +145,7 @@ h1, h2, h3, .brand-name { font-family: var(--font-serif-display); letter-spacing
   font-weight: 500;
   color: var(--dim);
 }
-.view { animation: fade 0.2s ease-out; }
+.view { animation: none; }
 
 .nav-tab {
   display: flex;
@@ -160,7 +160,7 @@ h1, h2, h3, .brand-name { font-family: var(--font-serif-display); letter-spacing
   color: var(--dim);
   font-size: 10.5px;
   font-weight: 600;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
 }
 .nav-tab .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-tab[aria-current="page"] {
