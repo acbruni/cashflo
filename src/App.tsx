@@ -80,6 +80,7 @@ export function App() {
   const go = useCallback((t: string) => {
     if (`#/${t}` === location.hash) return window.scrollTo({ top: 0, behavior: "smooth" });
     location.hash = `/${t}`;
+    setRoute(readRoute());
     window.scrollTo({ top: 0 });
   }, []);
 

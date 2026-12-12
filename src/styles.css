@@ -145,7 +145,7 @@ h1, h2, h3, .brand-name { font-family: var(--font-serif-display); letter-spacing
   font-weight: 500;
   color: var(--dim);
 }
-.view { animation: fade 0.12s ease-out; }
+.view { animation: none; }
 
 .nav-tab {
   display: flex;
