@@ -393,7 +393,10 @@ export function App() {
       {welcome && (
         <Sheet title="Benvenuto in Wallet" onClose={() => closeWelcome(false)}>
           <div className="pb-2 pt-1 text-[15px]">
-            <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
+            <picture>
+              <source srcSet="./apple-touch-icon-light.png" media="(prefers-color-scheme: light)" />
+              <img src="./apple-touch-icon.png" alt="" className="mx-auto h-16 w-16 rounded-[16px]" />
+            </picture>
             <p className="mt-4 text-center font-semibold">Dove salvare i movimenti?</p>
             <button type="button" onClick={() => closeWelcome(false)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--bg)] p-4 text-left">
               <CloudOff size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--dim)]" />

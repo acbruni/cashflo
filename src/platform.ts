@@ -21,7 +21,21 @@ export const standalone =
   (typeof matchMedia !== "undefined" && matchMedia("(display-mode: standalone)").matches) ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+function applyIcons() {
+  const dark = typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = dark ? "dark" : "light";
+  try {
+    if (standalone) theme = localStorage.getItem("ees.icona") ?? theme;
+    else localStorage.setItem("ees.icona", theme);
+  } catch {}
+  const suffix = theme === "light" ? "-light" : "";
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `./apple-touch-icon${suffix}.png`);
+  document.querySelector('link[rel="manifest"]')?.setAttribute("href", `./manifest${suffix}.webmanifest`);
+}
+
 export function applyPlatform() {
+  applyIcons();
+  if (!standalone && typeof matchMedia !== "undefined") matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyIcons);
   document.documentElement.dataset.platform = platform;
   document.documentElement.dataset.display = standalone ? "app" : "browser";
   if (platform !== "android") return;
