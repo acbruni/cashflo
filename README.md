@@ -44,7 +44,7 @@ Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso posto degli altri dati e vengono cancellati con **Cancella tutto**. Il token di accesso a GitHub è conservato
 esclusivamente sul dispositivo.
 
-In fondo alle Impostazioni, **Cancella tutto** elimina i dati da questo dispositivo e, se la sincronizzazione è attiva, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso dal dispositivo. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
+In fondo alle Impostazioni, **Cancella tutto** elimina movimenti, abbonamenti, conti e saldi iniziali. Se la sincronizzazione è attiva, svuota anche il file nella repository privata, e la cancellazione si estende così a tutti i dispositivi collegati; al termine GitHub viene scollegato e il token rimosso. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
 
 ### Configurazione della sincronizzazione
 
