@@ -84,6 +84,9 @@ export const accountOf = (x: { account?: Account }): Account => x.account ?? "co
 export const accountIdOf = (x: { account?: Account; accountId?: string }): string =>
   accountOf(x) === "contanti" ? "contanti" : (x.accountId ?? DEFAULT_ACCOUNT_ID);
 
+export const bankIdOf = (x: { accountId?: string }): string =>
+  x.accountId && x.accountId !== "contanti" ? x.accountId : DEFAULT_ACCOUNT_ID;
+
 export function activeBankAccounts(l: Ledger): BankAccount[] {
   const list = (l.accounts ?? [])
     .filter((a) => !a.deleted)
@@ -112,6 +115,11 @@ export function shiftMonthKey(key: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+export function dayInMonth(key: string, day: number): string {
+  const [y = 1970, m = 1] = key.split("-").map(Number);
+  return `${key}-${String(Math.min(day, new Date(y, m, 0).getDate())).padStart(2, "0")}`;
+}
+
 export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
   const current = currentMonthKey();
   const existing = new Set(ledger.transactions.map((t) => t.id));
@@ -124,8 +132,6 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
     while (key <= current && guard++ < 1200) {
       const id = `r_${rule.id}_${key}`;
       if (!existing.has(id)) {
-        const [y = 1970, m = 1] = key.split("-").map(Number);
-        const day = Math.min(rule.day, new Date(y, m, 0).getDate());
         added.push({
           id,
           kind: rule.kind,
@@ -133,7 +139,7 @@ export function materializeRecurring(ledger: Ledger, now = Date.now()): Ledger {
           accountId: accountOf(rule) === "conto" ? accountIdOf(rule) : undefined,
           amountCents: rule.amountCents,
           category: rule.category,
-          date: `${key}-${String(day).padStart(2, "0")}`,
+          date: dayInMonth(key, rule.day),
           note: rule.note,
           ruleId: rule.id,
           recurrenceMonth: key,
@@ -333,7 +339,7 @@ export function parseCsv(text: string): Tx[] {
       id: uid(),
       kind: /entrat/i.test(tipo) ? "entrata" : /trasfer/i.test(tipo) ? "trasferimento" : "spesa",
       account: /contant/i.test(acc) ? "contanti" : "conto",
-      accountId: /contant/i.test(acc) ? undefined : DEFAULT_ACCOUNT_ID,
+      accountId: DEFAULT_ACCOUNT_ID,
       amountCents: Math.abs(cents),
       category: category || "Altro",
       date,

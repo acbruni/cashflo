@@ -11,7 +11,7 @@ export type RowActions = {
   activeRule: (ruleId: string) => boolean;
 };
 
-export function txTitle(tx: Tx): string {
+function txTitle(tx: Tx): string {
   if (tx.kind === "trasferimento") return accountOf(tx) === "contanti" ? "Prelievo" : "Versamento";
   return tx.category;
 }
@@ -93,13 +93,13 @@ export function TxRow({
             <>
               <span className="w-full text-sm">Eliminare solo questo o tutto l'abbonamento?</span>
               <button type="button" className="btn !py-1.5 text-sm" onClick={() => actions.onDelete(tx)}>Solo questo</button>
-              <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={() => actions.onDeleteRule(tx.ruleId!)}>Tutto l'abbonamento</button>
+              <button type="button" className="btn btn-danger !py-1.5 text-sm" onClick={() => actions.onDeleteRule(tx.ruleId!)}>Tutto l'abbonamento</button>
               <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
             </>
           ) : (
             <>
               <span className="text-sm">Eliminare questo movimento?</span>
-              <button type="button" className="btn !bg-[var(--expense)] !py-1.5 text-sm !text-white" onClick={() => actions.onDelete(tx)}>Sì, elimina</button>
+              <button type="button" className="btn btn-danger !py-1.5 text-sm" onClick={() => actions.onDelete(tx)}>Sì, elimina</button>
               <button type="button" className="btn !py-1.5 text-sm" onClick={() => setConfirm(false)}>No</button>
             </>
           )}
@@ -116,7 +116,6 @@ export function HistorySection({
   monthKey,
   actions,
   focusMonth,
-  emptyText,
 }: {
   ledger: Ledger;
   scope: Scope;
@@ -124,7 +123,6 @@ export function HistorySection({
   monthKey: string;
   actions: RowActions;
   focusMonth: string | null;
-  emptyText: string;
 }) {
   const rows = useMemo(() => liveTx(ledger).filter((t) => inScope(t, scope)), [ledger, scope]);
   const { years } = useMemo(() => monthsFor(rows, scope, monthKey), [rows, scope, monthKey]);
@@ -286,7 +284,6 @@ export function HistorySection({
           })}
         </ul>
       </div>
-      {rows.length === 0 && <p className="mt-3 px-1 text-sm text-[var(--dim)]">{emptyText}</p>}
     </section>
   );
 }
