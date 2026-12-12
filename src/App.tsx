@@ -405,7 +405,7 @@ export function App() {
             <button type="button" onClick={() => closeWelcome(true)} className="mt-2 flex w-full items-start gap-3 rounded-2xl bg-[var(--accent-soft)] p-4 text-left">
               <Cloud size={20} aria-hidden className="mt-0.5 shrink-0 text-[var(--accent)]" />
               <span>
-                <span className="block font-semibold">Nella mia repo privata di GitHub</span>
+                <span className="block font-semibold">Nella mia repository privata di GitHub</span>
                 <span className="block text-sm text-[var(--dim)]">Sincronizzati su tutti i dispositivi</span>
               </span>
             </button>

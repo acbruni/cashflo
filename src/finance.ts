@@ -35,7 +35,7 @@ export function inScope(tx: Tx, scope: Scope): boolean {
   return accountIdOf(tx) === scope;
 }
 
-export function initialFor(l: Ledger, scope: Scope): number {
+function initialFor(l: Ledger, scope: Scope): number {
   const accounts = activeBankAccounts(l);
   if (scope === "contanti") return l.initialCashCents;
   if (scope === "tutto") return accounts.reduce((s, a) => s + a.initialBalanceCents, 0) + l.initialCashCents;
@@ -48,7 +48,7 @@ export function balanceAt(l: Ledger, scope: Scope, iso: string): number {
   return b;
 }
 
-export type MonthAgg = { month: string; inc: number; exp: number; count: number };
+type MonthAgg = { month: string; inc: number; exp: number; count: number };
 
 export function monthsFor(rows: Tx[], scope: Scope, nowKey: string) {
   const byMonth = new Map<string, MonthAgg>();

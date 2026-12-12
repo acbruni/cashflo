@@ -13,7 +13,7 @@ export const NEW_CATEGORY = "__nuova__";
 
 export const row = "flex min-h-[46px] items-center gap-3 px-4 [&>span]:text-[15px]";
 
-export function dateLabel(iso: string): string {
+function dateLabel(iso: string): string {
   const today = todayLocal();
   const d = new Date(`${iso}T00:00:00`);
   const pretty = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(d);

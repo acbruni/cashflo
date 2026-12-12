@@ -1,4 +1,4 @@
-export type Platform = "ios" | "android" | "desktop";
+type Platform = "ios" | "android" | "desktop";
 
 function detect(): Platform {
   const ua = navigator.userAgent;
@@ -17,7 +17,7 @@ export const platform: Platform = (() => {
 
 export const isAndroid = platform === "android";
 
-export const standalone =
+const standalone =
   (typeof matchMedia !== "undefined" && matchMedia("(display-mode: standalone)").matches) ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 

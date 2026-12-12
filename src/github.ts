@@ -100,12 +100,12 @@ function utf8ToB64(text: string): string {
 
 function explain(status: number): string {
   if (status === 401) return "Token non valido o scaduto";
-  if (status === 403) return "Il token non ha il permesso di scrivere nella repo";
-  if (status === 404) return "Repo non trovata (o il token non vi ha accesso)";
+  if (status === 403) return "Il token non ha il permesso di scrivere nella repository";
+  if (status === 404) return "Repository non trovata, oppure il token non ha accesso";
   return `GitHub ha risposto con errore ${status}`;
 }
 
-export type RemoteFile = { text: string; sha: string } | null;
+type RemoteFile = { text: string; sha: string } | null;
 
 export async function resolveRepo(c: SyncConfig): Promise<SyncConfig> {
   const res = await fetch(`${API}/repos/${c.owner}/${c.repo}`, { headers: headers(c), cache: "no-store" });

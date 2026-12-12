@@ -1,4 +1,4 @@
-export type Kind = "entrata" | "spesa" | "trasferimento";
+type Kind = "entrata" | "spesa" | "trasferimento";
 export type MoneyKind = "entrata" | "spesa";
 export type Account = "conto" | "contanti";
 export type Frequency = "mese" | "anno";
@@ -47,7 +47,7 @@ export type BankAccount = {
 
 export const DEFAULT_ACCOUNT_ID = "conto-1";
 
-export const defaultBankAccount = (initialBalanceCents = 0, updatedAt = 0): BankAccount => ({
+const defaultBankAccount = (initialBalanceCents = 0, updatedAt = 0): BankAccount => ({
   id: DEFAULT_ACCOUNT_ID,
   name: "Conto",
   initialBalanceCents,
