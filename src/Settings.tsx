@@ -678,10 +678,10 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Pencil size={17} />,
         title: "Modificare un abbonamento",
-        text: "Tocca un abbonamento nella lista, cambia ciò che serve e, prima di salvare, scegli come applicare la modifica.",
+        text: "Tocca un abbonamento nella lista, cambia ciò che serve e, prima di salvare, scegli uno dei due tasti.",
         steps: [
-          "È cambiato: per un aumento di prezzo o un cambio di data. Vale dal prossimo addebito; i movimenti già registrati nello storico restano com'erano.",
-          "Correggi errore: per un importo o un nome scritto male. La correzione vale anche per tutti i movimenti già registrati dall'abbonamento.",
+          "Nuovo prezzo: quando l'abbonamento aumenta, diminuisce o cambia data. Vale dal prossimo addebito; i movimenti già registrati nello storico restano com'erano.",
+          "Modifica: quando hai scritto male importo, nome o categoria. La correzione vale anche per tutti i movimenti già registrati dall'abbonamento.",
           "Tocca Salva.",
         ],
       },

@@ -16,9 +16,9 @@ export type RuleDraft = {
 
 export type EditScope = "futuro" | "tutto";
 
-const SCOPES: { value: EditScope; title: string; text: string }[] = [
-  { value: "futuro", title: "È cambiato", text: "Da ora in poi. Lo storico resta com'è." },
-  { value: "tutto", title: "Correggi errore", text: "Vale anche per lo storico già registrato." },
+const SCOPES: { value: EditScope; title: string }[] = [
+  { value: "futuro", title: "Nuovo prezzo" },
+  { value: "tutto", title: "Modifica" },
 ];
 
 export function RuleForm({
@@ -101,11 +101,10 @@ export function RuleForm({
                   role="radio"
                   aria-checked={on}
                   onClick={() => setScope(o.value)}
-                  className="scope-choice rounded-2xl px-3 py-2.5 text-left"
+                  className="min-h-[46px] rounded-2xl px-3 text-[15px] font-semibold"
                   style={on ? { background: "var(--accent-soft)", boxShadow: "inset 0 0 0 1.5px var(--accent)" } : { background: "var(--surface)", boxShadow: "inset 0 0 0 1px var(--border)" }}
                 >
-                  <span className="block text-[15px] font-semibold" style={on ? { color: "var(--accent)" } : undefined}>{o.title}</span>
-                  <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--dim)]">{o.text}</span>
+                  <span style={on ? { color: "var(--accent)" } : undefined}>{o.title}</span>
                 </button>
               );
             })}
