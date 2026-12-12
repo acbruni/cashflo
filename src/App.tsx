@@ -318,6 +318,12 @@ export function App() {
                 <ChevronLeft size={20} aria-hidden /> Impostazioni
               </a>
             )}
+            <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} aria-label="Wallet" className="page-logo logo-bubble mx-auto mb-3 h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full">
+              <picture>
+                <source srcSet="./logo-dark.png" media="(prefers-color-scheme: dark)" />
+                <img src="./logo.png" alt="" className="h-[3.25rem] w-[3.25rem] rounded-full" />
+              </picture>
+            </a>
             <h1 className="font-display text-[30px] font-bold leading-tight tracking-tight">
               {sub ? settingsTitle(sub) : pageTitle}
             </h1>
