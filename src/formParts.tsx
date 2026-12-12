@@ -165,5 +165,5 @@ export function withUsed(base: string[], used: string[], extra?: string): string
   const list = [...base];
   for (const c of used) if (!list.includes(c)) list.push(c);
   if (extra && !list.includes(extra)) list.push(extra);
-  return list;
+  return list.sort((x, y) => x.localeCompare(y, "it", { sensitivity: "base" }));
 }
