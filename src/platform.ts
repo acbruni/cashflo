@@ -29,7 +29,7 @@ function applyIcons() {
     else localStorage.setItem("ees.icona", theme);
   } catch {}
   const suffix = theme === "light" ? "-light" : "";
-  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `./apple-touch-icon${suffix}.png?v=3`);
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", `./apple-touch-icon${suffix}.png?v=4`);
   document.querySelector('link[rel="manifest"]')?.setAttribute("href", `./manifest${suffix}.webmanifest`);
 }
 
