@@ -677,8 +677,23 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       },
       {
         icon: <Pencil size={17} />,
-        title: "Modificare o eliminare",
-        text: "Tocca un abbonamento nella lista. Le modifiche valgono per gli addebiti da oggi in poi. Con Elimina abbonamento spariscono anche tutti i movimenti che aveva registrato, ovunque compaiano.",
+        title: "Modificare un abbonamento",
+        text: "Tocca un abbonamento nella lista, cambia ciò che serve e, prima di salvare, scegli uno dei due tasti.",
+        steps: [
+          "Nuovo prezzo: quando l'abbonamento aumenta, diminuisce o cambia data. Vale dal prossimo addebito; i movimenti già registrati nello storico restano com'erano.",
+          "Modifica: quando hai scritto male importo, nome o categoria. La correzione vale anche per i movimenti già registrati dall'abbonamento, tranne i mesi che hai cambiato a mano dallo storico.",
+          "Tocca Salva.",
+        ],
+      },
+      {
+        icon: <Trash2 size={17} />,
+        title: "Eliminare un abbonamento",
+        text: "Apri l'abbonamento e tocca Elimina abbonamento: spariscono anche tutti i movimenti che aveva registrato, ovunque compaiano. Per togliere un solo addebito, invece, eliminalo dallo storico e scegli Solo questo.",
+      },
+      {
+        icon: <History size={17} />,
+        title: "Modificare un solo addebito",
+        text: "Se un mese hai pagato una cifra diversa, tocca quel movimento nello storico e scegli Modifica. Cambia solo quel mese: l'abbonamento e gli altri mesi restano come sono, e quel mese resta come l'hai lasciato anche se in seguito modifichi l'abbonamento.",
       },
     ],
   },
@@ -751,12 +766,12 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
   },
 ];
 
-function Steps({ items, className }: { items: ReactNode[]; className: string }) {
+function Steps({ items, className, start = 1 }: { items: ReactNode[]; className: string; start?: number }) {
   return (
-    <ol className={className}>
+    <ol className={className} start={start}>
       {items.map((st, n) => (
         <li key={n} className="flex gap-2.5 text-[15px] leading-snug">
-          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">{n + 1}</span>
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">{n + start}</span>
           <span>{st}</span>
         </li>
       ))}
@@ -819,52 +834,40 @@ function HelpPage() {
   );
 }
 
-const SYNC_STEPS: ReactNode[] = [
-  <>
-    <a className="underline" href="https://github.com/login" target="_blank" rel="noreferrer">
-      Accedi a GitHub
-    </a>
-    . Se non hai un account,{" "}
-    <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
-      registrati gratis
-    </a>
-    , conferma l'email e poi accedi.
-  </>,
-  <>
-    Apri{" "}
-    <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
-      New repository
-    </a>
-    : il nome e la visibilità sono già compilati.
-  </>,
-  <>
-    Chiama la repository <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
-    Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
-  </>,
-  <>
-    Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
-  </>,
-  <>
-    Premi <i>Generate new token</i>.
-  </>,
-  <>
-    In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
-    lascia il tuo nome utente.
-  </>,
-  <>
-    In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
-    seleziona solo <b>{DEFAULT_REPO}</b>.
-  </>,
-  <>
-    In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
-    altri permessi non servono: lasciali come sono.
-  </>,
-  <>
-    Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
-  </>,
-  <>
-    Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
-  </>,
+const NEW_REPO_URL = `https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`;
+const NEW_TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?name=Wallet&description=${encodeURIComponent("Sincronizzazione di Wallet")}&expires_in=366&contents=write`;
+const ext = (href: string, label: string) => <a className="font-semibold text-[var(--accent)] underline" href={href} target="_blank" rel="noreferrer">{label}</a>;
+
+const SYNC_GROUPS: { title: string; steps: ReactNode[] }[] = [
+  {
+    title: "Account GitHub",
+    steps: [
+      <>{ext("https://github.com/login", "Accedi a GitHub")}. Se non hai ancora un account, {ext("https://github.com/signup", "registrati gratis")}: scegli nome utente, email e password, poi inserisci il codice che GitHub ti manda per email.</>,
+    ],
+  },
+  {
+    title: "La repository dei dati",
+    steps: [
+      <>Apri {ext(NEW_REPO_URL, "Nuova repository")}. Nome e descrizione sono già compilati.</>,
+      <>Controlla che il nome sia <b>{DEFAULT_REPO}</b> e che sia scelta l'opzione <i>Private</i>, non <i>Public</i>: così la repository la vedi solo tu.</>,
+      <>Attiva <i>Add README</i> e premi <i>Create repository</i>. La repository resta vuota: ci penserà Wallet a salvarci i dati.</>,
+    ],
+  },
+  {
+    title: "Il token",
+    steps: [
+      <>Apri {ext(NEW_TOKEN_URL, "Nuovo token")}. È una chiave che permette a Wallet di scrivere solo nella repository dei dati: nome, scadenza di un anno e permesso <i>Contents</i> in lettura e scrittura sono già impostati.</>,
+      <>In <i>Repository access</i> scegli <i>Only select repositories</i>, poi apri <i>Select repositories</i> e spunta solo <b>{DEFAULT_REPO}</b>.</>,
+      <>Scorri in fondo, premi <i>Generate token</i> e conferma.</>,
+      <>Copia il token con l'icona di copia accanto: è una lunga sequenza che inizia con <b>github_pat_</b>. GitHub lo mostra una volta sola; se chiudi la pagina prima di copiarlo, creane uno nuovo.</>,
+    ],
+  },
+  {
+    title: "Collega Wallet",
+    steps: [
+      <>Torna qui, scrivi il tuo <b>nome utente</b> GitHub (non l'email), incolla il token e premi <b>Collega</b>.</>,
+    ],
+  },
 ];
 
 function SyncSection({
@@ -963,19 +966,20 @@ function SyncSection({
       <InfoHeader
         icon={<Cloud size={28} />}
         title="Sincronizzazione con GitHub"
-        text={`Ora i dati sono solo su questo dispositivo. Per ritrovarli anche sugli altri, collega una repository privata di GitHub chiamata ${DEFAULT_REPO}. Segui i passaggi in ordine: prima crei la repository, poi il token, e solo alla fine torni in Wallet.`}
+        text={`Ora i dati sono solo su questo dispositivo. Per ritrovarli su telefono, tablet e computer, Wallet può salvarli in una repository privata di GitHub, gratis. Servono circa cinque minuti, una volta sola: segui i passaggi in ordine.`}
       />
-      <ul className="card mt-4 overflow-hidden">
-        <li className="px-4 py-4">
-          <span className="block min-w-0">
-            <Steps items={SYNC_STEPS} className="space-y-2.5" />
-            <p className="mt-3.5 text-[15px] leading-snug text-[var(--dim)]">
-              Il token scade dopo un anno. Quando succede, crea un nuovo token ripetendo i passaggi 4–9 e incollalo qui.
-            </p>
-          </span>
-        </li>
-      </ul>
+      {SYNC_GROUPS.map((g, i) => (
+        <section key={g.title} className="mt-7">
+          <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">{g.title}</h3>
+          <div className="card px-4 py-4">
+            <Steps items={g.steps} className="space-y-3" start={SYNC_GROUPS.slice(0, i).reduce((n, x) => n + x.steps.length, 1)} />
+          </div>
+        </section>
+      ))}
       <form onSubmit={connect} className="card mt-4 grid gap-2 p-5 sm:grid-cols-2">
+        <p className="mb-1 text-[13px] leading-snug text-[var(--dim)] sm:col-span-2">
+          Il token scade dopo un anno: quando succede, ripeti i passaggi 5–8 e incolla qui il nuovo token. Sugli altri dispositivi non serve rifare nulla: dopo il collegamento usa il codice QR in questa pagina.
+        </p>
         <input className="field sm:col-span-2" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
         <input className="field sm:col-span-2" type="password" placeholder="Token (github_pat_…)" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token GitHub" />
         <button type="submit" disabled={busy} className="btn-primary sm:col-span-2">{busy ? "Verifico…" : "Collega"}</button>
