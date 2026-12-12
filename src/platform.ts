@@ -17,7 +17,7 @@ export const platform: Platform = (() => {
 
 export const isAndroid = platform === "android";
 
-const standalone =
+export const standalone =
   (typeof matchMedia !== "undefined" && matchMedia("(display-mode: standalone)").matches) ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 

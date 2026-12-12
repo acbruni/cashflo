@@ -68,7 +68,7 @@ La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodi
 
 L'icona installata corrisponde al tema attivo al momento dell'aggiunta: nera con il tema scuro, chiara con il tema chiaro. I sistemi operativi non consentono alle applicazioni web di cambiare icona automaticamente al variare del tema.
 
-L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante in basso; su Android segue Material 3, con indicatori di navigazione, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
+L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante in basso; su Android segue Material 3, con indicatori di navigazione, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera. Nell'applicazione installata sulla schermata Home, trascinando verso il basso dall'inizio di una pagina, l'applicazione scarica l'ultima versione pubblicata, si ricarica e sincronizza i dati.
 
 ## Sviluppo
 

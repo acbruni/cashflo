@@ -497,3 +497,27 @@ input::placeholder, textarea::placeholder { color: var(--hint); opacity: 1; }
   }
   html[data-platform="android"] .top-fade { display: none; }
 }
+
+.pull-sync-bubble {
+  background: linear-gradient(180deg, var(--glass-highlight), transparent 70%) padding-box, var(--glass-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 6px 18px rgb(20 32 26 / 0.16);
+  color: var(--text);
+}
+html[data-platform="android"] .pull-sync-bubble {
+  background: var(--m3-sheet);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 2px 8px rgb(0 0 0 / 0.12);
+}
+html.pulling .card,
+html.pulling .stat,
+html.pulling .topbar,
+html.pulling .logo-bubble {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.pulling .card { background: var(--glass-sheen), var(--glass-strong); }

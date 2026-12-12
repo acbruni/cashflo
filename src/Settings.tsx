@@ -742,7 +742,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Cloud size={17} />,
         title: "Sincronizzare con GitHub",
-        text: "Collegando una tua repository privata di GitHub ritrovi gli stessi dati su telefono, tablet e computer. La sincronizzazione parte da sola all'apertura e ogni pochi minuti; puoi forzarla da Sincronizza ora.",
+        text: "Collegando una tua repository privata di GitHub ritrovi gli stessi dati su telefono, tablet e computer. La sincronizzazione parte da sola all'apertura e ogni pochi minuti; puoi avviarla subito da Sincronizza ora.",
         steps: ["Apri Impostazioni › Account GitHub.", "Accedi a GitHub o registrati gratis dal collegamento nella pagina.", "Segui i passaggi numerati, uno alla volta, fino a premere Collega.", "Per un altro dispositivo: su quello già collegato premi Collega un altro dispositivo; su quello nuovo apri Impostazioni › Account GitHub, premi Inquadra il codice QR e inquadralo. In alternativa copia il link, mandalo a te stesso e incollalo nella stessa pagina."],
       },
       {
@@ -755,6 +755,11 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         title: "Cancellare tutto",
         text: "In fondo alle Impostazioni trovi Cancella tutto: elimina movimenti, abbonamenti, conti e saldi iniziali. Se hai collegato GitHub, svuota anche il file nella repository privata, quindi la cancellazione vale per tutti i dispositivi collegati; al termine GitHub viene scollegato e il token rimosso. Se vuoi conservare una copia, salva prima un backup completo: potrai reimportarlo in qualsiasi momento.",
         steps: ["Apri Impostazioni e scorri fino in fondo.", "Tocca Cancella tutto.", "Scrivi CANCELLA e conferma."],
+      },
+      {
+        icon: <RefreshCw size={17} />,
+        title: "Aggiornare l'app",
+        text: "Nell'app aggiunta alla schermata Home, dall'inizio di una pagina trascina verso il basso: Wallet scarica l'ultima versione pubblicata, si ricarica e sincronizza i dati. Nel browser fa lo stesso il gesto per ricaricare la pagina.",
       },
       {
         icon: <EyeOff size={17} />,

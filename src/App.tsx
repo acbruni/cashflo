@@ -4,7 +4,8 @@ import { RuleForm, TransferForm, type RuleDraft, type TransferDraft } from "./Fo
 import { liveTx } from "./finance";
 import { TxRow, type RowActions } from "./History";
 import { accountIdOf, accountOf, activeBankAccounts, bankIdOf, dayInMonth, todayLocal, uid, type Account, type MoneyKind, type Rule, type Tx } from "./ledger";
-import { haptic } from "./platform";
+import { haptic, standalone } from "./platform";
+import { PullToRefresh } from "./PullToRefresh";
 import { SETTINGS_TITLE, SettingsView, type SettingsPage } from "./Settings";
 import { TxForm, type TxDraft } from "./TxForm";
 import { fmtSigned, Sheet } from "./ui";
@@ -390,6 +391,8 @@ export function App() {
           )}
         </div>
       </main>
+
+      {standalone && <PullToRefresh />}
 
       {welcome && (
         <Sheet title="Benvenuto in Wallet" onClose={() => closeWelcome(false)}>
