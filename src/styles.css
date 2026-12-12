@@ -449,3 +449,35 @@ html[data-platform="android"] .logo-bubble { background: none; border: 0; box-sh
 html[data-platform="android"] .appbar .topbar { padding: 0; background: none; }
 
 input::placeholder, textarea::placeholder { color: var(--hint); opacity: 1; }
+
+.page-logo { display: none; }
+@media (max-width: 1023.98px) {
+  .page-logo { display: flex; }
+  .appbar {
+    position: fixed;
+    top: auto;
+    bottom: max(0.6rem, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    padding: 0 0.75rem;
+    max-width: 30rem;
+  }
+  .appbar .logo-bubble { display: none; }
+  .header-fade {
+    top: auto;
+    bottom: 0;
+    height: calc(env(safe-area-inset-bottom) + 6rem);
+    background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 80%, transparent) 50%, transparent 100%);
+  }
+  main { padding-top: calc(env(safe-area-inset-top) + 1.25rem); padding-bottom: calc(env(safe-area-inset-bottom) + 6.5rem); }
+  html[data-platform="android"] .appbar {
+    top: auto;
+    margin: 0;
+    bottom: 0;
+    max-width: none;
+    padding: 0.4rem 0.5rem calc(env(safe-area-inset-bottom) + 0.4rem);
+    background: var(--m3-nav);
+  }
+  html[data-platform="android"] main { padding-bottom: calc(env(safe-area-inset-bottom) + 7rem); }
+}
