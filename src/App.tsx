@@ -140,7 +140,7 @@ export function App() {
         ...l,
         transactions: l.transactions.map((t) =>
           t.id === editing.id
-            ? { ...t, kind: d.kind, account: d.account, accountId: d.accountId, amountCents: d.amountCents, category: d.category, date: d.date, note: d.note, updatedAt: now }
+            ? { ...t, kind: d.kind, account: d.account, accountId: d.accountId, amountCents: d.amountCents, category: d.category, date: d.date, note: d.note, edited: t.ruleId ? true : undefined, updatedAt: now }
             : t,
         ),
       }));
@@ -193,7 +193,7 @@ export function App() {
       ...l,
       rules: l.rules.map((r) => (r.id === editing.id ? { ...r, ...base, startMonth, active: true, updatedAt: now } : r)),
       transactions: l.transactions.map((t) => {
-        if (t.ruleId !== editing.id || t.deleted || (!all && t.date <= today)) return t;
+        if (t.ruleId !== editing.id || t.deleted || t.edited || (!all && t.date <= today)) return t;
         const month = t.recurrenceMonth ?? t.date.slice(0, 7);
         if (!scheduled(month)) return { ...t, deleted: true, updatedAt: now };
         return { ...t, amountCents: d.amountCents, category: d.category, note: d.name, date: dayInMonth(month, day), updatedAt: now };

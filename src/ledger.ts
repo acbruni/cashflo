@@ -15,6 +15,7 @@ export type Tx = {
   ruleId: string | null;
   recurrenceMonth: string | null;
   updatedAt: number;
+  edited?: boolean;
   deleted?: boolean;
 };
 

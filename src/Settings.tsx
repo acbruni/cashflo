@@ -681,7 +681,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         text: "Tocca un abbonamento nella lista, cambia ciò che serve e, prima di salvare, scegli uno dei due tasti.",
         steps: [
           "Nuovo prezzo: quando l'abbonamento aumenta, diminuisce o cambia data. Vale dal prossimo addebito; i movimenti già registrati nello storico restano com'erano.",
-          "Modifica: quando hai scritto male importo, nome o categoria. La correzione vale anche per tutti i movimenti già registrati dall'abbonamento.",
+          "Modifica: quando hai scritto male importo, nome o categoria. La correzione vale anche per i movimenti già registrati dall'abbonamento, tranne i mesi che hai cambiato a mano dallo storico.",
           "Tocca Salva.",
         ],
       },
@@ -693,7 +693,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <History size={17} />,
         title: "Modificare un solo addebito",
-        text: "Se un mese hai pagato una cifra diversa, tocca quel movimento nello storico e scegli Modifica: cambia solo quel movimento, l'abbonamento resta com'è.",
+        text: "Se un mese hai pagato una cifra diversa, tocca quel movimento nello storico e scegli Modifica. Cambia solo quel mese: l'abbonamento e gli altri mesi restano come sono, e quel mese resta come l'hai lasciato anche se in seguito modifichi l'abbonamento.",
       },
     ],
   },
