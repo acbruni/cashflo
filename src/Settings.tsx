@@ -838,11 +838,12 @@ const NEW_REPO_URL = `https://github.com/new?name=${encodeURIComponent(DEFAULT_R
 const NEW_TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?name=Wallet&description=${encodeURIComponent("Sincronizzazione di Wallet")}&expires_in=366&contents=write`;
 const ext = (href: string, label: string) => <a className="font-semibold text-[var(--accent)] underline" href={href} target="_blank" rel="noreferrer">{label}</a>;
 
-const SYNC_GROUPS: { title: string; steps: ReactNode[] }[] = [
+const SYNC_GROUPS: { title: string; steps: ReactNode[]; note?: ReactNode }[] = [
   {
     title: "Account GitHub",
     steps: [
-      <>{ext("https://github.com/login", "Accedi a GitHub")}. Se non hai ancora un account, {ext("https://github.com/signup", "registrati gratis")}: scegli nome utente, email e password, poi inserisci il codice che GitHub ti manda per email.</>,
+      <>{ext("https://github.com/login", "Accedi a GitHub")}. Se non hai ancora un account, {ext("https://github.com/signup", "registrati gratis")}: scegli nome utente, email e password.</>,
+      <>Conferma l'email con il codice o il link che GitHub ti manda: senza email confermata non si può creare il token.</>,
     ],
   },
   {
@@ -850,17 +851,36 @@ const SYNC_GROUPS: { title: string; steps: ReactNode[] }[] = [
     steps: [
       <>Apri {ext(NEW_REPO_URL, "Nuova repository")}. Nome e descrizione sono già compilati.</>,
       <>Controlla che il nome sia <b>{DEFAULT_REPO}</b> e che sia scelta l'opzione <i>Private</i>, non <i>Public</i>: così la repository la vedi solo tu.</>,
-      <>Attiva <i>Add README</i> e premi <i>Create repository</i>. La repository resta vuota: ci penserà Wallet a salvarci i dati.</>,
+      <>Attiva <i>Add README</i> e premi <i>Create repository</i>. La repository resta quasi vuota: ci penserà Wallet a salvarci i dati.</>,
     ],
   },
   {
     title: "Il token",
     steps: [
-      <>Apri {ext(NEW_TOKEN_URL, "Nuovo token")}. È una chiave che permette a Wallet di scrivere solo nella repository dei dati: nome, scadenza di un anno e permesso <i>Contents</i> in lettura e scrittura sono già impostati.</>,
-      <>In <i>Repository access</i> scegli <i>Only select repositories</i>, poi apri <i>Select repositories</i> e spunta solo <b>{DEFAULT_REPO}</b>.</>,
-      <>Scorri in fondo, premi <i>Generate token</i> e conferma.</>,
-      <>Copia il token con l'icona di copia accanto: è una lunga sequenza che inizia con <b>github_pat_</b>. GitHub lo mostra una volta sola; se chiudi la pagina prima di copiarlo, creane uno nuovo.</>,
+      <>
+        Il token è una chiave che permette a Wallet di scrivere solo nella repository dei dati. Apri {ext(NEW_TOKEN_URL, "Nuovo token")}: si apre la pagina <i>New fine-grained personal access token</i>. Se GitHub ti chiede di nuovo la password o un codice, inseriscili: è un controllo di sicurezza.
+      </>,
+      <>
+        In alto trovi già compilati <i>Token name</i> (<b>Wallet</b>), <i>Description</i> ed <i>Expiration</i> (un anno). In <i>Resource owner</i> deve esserci il tuo nome utente. Non serve cambiare nulla.
+      </>,
+      <>
+        Scendi a <i>Repository access</i> e scegli <i>Only select repositories</i>. Compare il menu <i>Select repositories</i>: aprilo, scrivi <b>{DEFAULT_REPO}</b> e selezionala. Deve risultare scelta solo quella.
+      </>,
+      <>
+        Scendi a <i>Permissions</i>: deve esserci <i>Contents</i> con <i>Read and write</i>. Se manca, scrivi <i>Contents</i> nella casella di ricerca dei permessi, aggiungilo e scegli <i>Read and write</i>. Se compare anche <i>Metadata</i> in sola lettura va bene: lo aggiunge GitHub da solo.
+      </>,
+      <>
+        In fondo alla pagina premi <i>Generate token</i>. Se compare un riepilogo, premi di nuovo <i>Generate token</i> per confermare.
+      </>,
+      <>
+        Compare il token: una lunga sequenza che inizia con <b>github_pat_</b>. Copialo con l'icona dei due quadratini accanto. GitHub lo mostra una volta sola, quindi non chiudere la pagina finché non l'hai incollato in Wallet.
+      </>,
     ],
+    note: (
+      <>
+        Se il collegamento <i>Nuovo token</i> non funziona, ci arrivi anche a mano: foto del profilo in alto a destra › <i>Settings</i> › <i>Developer settings</i> (in fondo al menu a sinistra) › <i>Personal access tokens</i> › <i>Fine-grained tokens</i> › <i>Generate new token</i>. Poi scrivi tu <b>Wallet</b> in <i>Token name</i>, in <i>Expiration</i> scegli <i>Custom</i> e una data tra un anno, e prosegui dal passaggio sulla <i>Repository access</i>.
+      </>
+    ),
   },
   {
     title: "Collega Wallet",
@@ -973,12 +993,13 @@ function SyncSection({
           <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">{g.title}</h3>
           <div className="card px-4 py-4">
             <Steps items={g.steps} className="space-y-3" start={SYNC_GROUPS.slice(0, i).reduce((n, x) => n + x.steps.length, 1)} />
+            {g.note && <p className="mt-3.5 border-t border-[var(--border)] pt-3 text-[14px] leading-snug text-[var(--dim)]">{g.note}</p>}
           </div>
         </section>
       ))}
       <form onSubmit={connect} className="card mt-4 grid gap-2 p-5 sm:grid-cols-2">
         <p className="mb-1 text-[13px] leading-snug text-[var(--dim)] sm:col-span-2">
-          Il token scade dopo un anno: quando succede, ripeti i passaggi 5–8 e incolla qui il nuovo token. Sugli altri dispositivi non serve rifare nulla: dopo il collegamento usa il codice QR in questa pagina.
+          Il token scade dopo un anno: quando succede, ripeti i passaggi della sezione Il token e incolla qui quello nuovo. Sugli altri dispositivi non serve rifare nulla: dopo il collegamento usa il codice QR in questa pagina.
         </p>
         <input className="field sm:col-span-2" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
         <input className="field sm:col-span-2" type="password" placeholder="Token (github_pat_…)" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token GitHub" />
