@@ -521,3 +521,27 @@ html.pulling .logo-bubble {
   backdrop-filter: none;
 }
 html.pulling .card { background: var(--glass-sheen), var(--glass-strong); }
+@media (max-width: 1023.98px) {
+  html:not([data-platform="android"]) .appbar { max-width: 17rem; }
+  html:not([data-platform="android"]) .appbar .topbar {
+    border-radius: 999px;
+    padding: 0.3rem;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.29), rgb(255 255 255 / 0.012) 55%) padding-box, rgb(255 255 255 / 0.04);
+    -webkit-backdrop-filter: blur(5px) saturate(160%);
+    backdrop-filter: blur(5px) saturate(160%);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.3), 0 8px 26px rgb(20 32 26 / 0.14);
+  }
+  html:not([data-platform="android"]) .nav-tab { border-radius: 999px; height: 2.75rem; text-shadow: 0 0 6px rgb(255 255 255 / 0.6); }
+  html:not([data-platform="android"]) .nav-tab .nav-label { display: none; }
+  html:not([data-platform="android"]) .nav-tab .nav-icon svg { width: 25px; height: 25px; }
+  html:not([data-platform="android"]) .header-fade { display: none; }
+}
+@media (max-width: 1023.98px) and (prefers-color-scheme: dark) {
+  html:not([data-platform="android"]) .appbar .topbar {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 55%) padding-box, rgb(24 30 27 / 0.14);
+    border-color: rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 26px rgb(0 0 0 / 0.45);
+  }
+  html:not([data-platform="android"]) .nav-tab { text-shadow: 0 0 6px rgb(0 0 0 / 0.6); }
+}
