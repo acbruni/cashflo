@@ -14,7 +14,7 @@ export type RuleDraft = {
   scope: EditScope;
 };
 
-export type EditScope = "futuro" | "tutto";
+type EditScope = "futuro" | "tutto";
 
 const SCOPES: { value: EditScope; title: string }[] = [
   { value: "futuro", title: "Nuovo prezzo" },

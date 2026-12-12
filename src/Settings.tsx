@@ -75,7 +75,7 @@ async function shareOrDownload(file: ExportFile) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export function buildCsv(l: Ledger): ExportFile {
+function buildCsv(l: Ledger): ExportFile {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const accounts = activeBankAccounts(l);
   const rows = l.transactions.filter((t) => !t.deleted).sort((a, b) => b.date.localeCompare(a.date));
@@ -639,7 +639,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Smartphone size={17} />,
         title: "Installa l'app",
-        text: "Wallet funziona nel browser, ma aggiunta alla schermata Home si apre a tutto schermo come un'app vera.",
+        text: "Wallet funziona nel browser, ma aggiunta alla schermata Home si apre a tutto schermo come un'app vera. L'icona segue il tema attivo nel momento in cui la aggiungi: nera con il tema scuro, chiara con quello chiaro.",
         steps: ["iPhone e iPad: in Safari tocca Condividi › Aggiungi alla schermata Home.", "Android: in Chrome apri il menu › Installa app.", "Mac: in Safari scegli File › Aggiungi al Dock."],
       },
     ],
@@ -651,7 +651,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         icon: <Landmark size={17} />,
         title: "Aggiungere un movimento",
         text: "Ogni entrata o uscita del conto si registra in pochi secondi.",
-        steps: ["Tocca Aggiungi movimento.", "Scegli Uscita o Entrata e scrivi l'importo.", "Scegli la categoria (o creane una nuova), la data ed eventualmente una nota.", "Tocca Aggiungi."],
+        steps: ["Tocca Aggiungi movimento (su Android si chiama Nuovo movimento).", "Scegli Uscita o Entrata e scrivi l'importo.", "Scegli la categoria (o creane una nuova), la data ed eventualmente una nota.", "Tocca Aggiungi."],
       },
       {
         icon: <Landmark size={17} />,
