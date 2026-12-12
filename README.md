@@ -41,8 +41,7 @@ Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 - **Solo sul dispositivo.** Non è richiesto alcun account; i dati possono essere esportati in qualsiasi momento.
 - **In un repository privato GitHub.** I dati vengono sincronizzati tra tutti i dispositivi e ogni modifica è registrata nella cronologia del repository.
 
-In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso posto degli altri dati e vengono cancellati con **Cancella tutto**. Il token di accesso a GitHub è conservato
-esclusivamente sul dispositivo.
+In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso posto degli altri dati e vengono cancellati con **Cancella tutto**. Il token di accesso a GitHub è conservato esclusivamente sul dispositivo. Anche i caratteri tipografici sono inclusi nell'applicazione: il sito non effettua richieste a servizi esterni, a parte GitHub quando la sincronizzazione è attiva.
 
 In fondo alle Impostazioni, **Cancella tutto** elimina movimenti, abbonamenti, conti e saldi iniziali. Se la sincronizzazione è attiva, svuota anche il file nella repository privata, e la cancellazione si estende così a tutti i dispositivi collegati; al termine GitHub viene scollegato e il token rimosso. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
 
@@ -77,7 +76,7 @@ npm install
 npm run dev
 ```
 
-Tecnologie: React, TypeScript, Vite, Tailwind CSS.
+Tecnologie: React, TypeScript, Vite, Tailwind CSS. I caratteri Inter e Plus Jakarta Sans sono distribuiti insieme all'applicazione.
 
 La pubblicazione su GitHub Pages avviene automaticamente a ogni push sul branch `main`.
 
