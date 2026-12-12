@@ -85,7 +85,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  min-height: 100lvh;
+  min-height: 100dvh;
   background: transparent;
   color: var(--text);
   font-family: var(--font-sans);
@@ -480,4 +480,20 @@ input::placeholder, textarea::placeholder { color: var(--hint); opacity: 1; }
     background: var(--m3-nav);
   }
   html[data-platform="android"] main { padding-bottom: calc(env(safe-area-inset-bottom) + 7rem); }
+}
+
+@media (max-width: 1023.98px) and (display-mode: browser) {
+  main { padding-top: 1.25rem; padding-bottom: 6.5rem; }
+  .appbar { bottom: 0.6rem; }
+  .header-fade { height: 6rem; }
+}
+
+.top-fade { display: none; }
+@media (max-width: 1023.98px) {
+  .top-fade {
+    display: block;
+    height: calc(env(safe-area-inset-top) + 3.5rem);
+    background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 45%, transparent 100%);
+  }
+  html[data-platform="android"] .top-fade { display: none; }
 }

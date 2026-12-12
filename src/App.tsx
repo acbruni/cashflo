@@ -270,7 +270,8 @@ export function App() {
   const onSync = () => (config ? void syncNow() : go("impostazioni/github"));
 
   return (
-    <div className="app min-h-[100lvh] text-[var(--text)]">
+    <div className="app min-h-[100dvh] text-[var(--text)]">
+      <div className="top-fade pointer-events-none fixed inset-x-0 top-0 z-20" aria-hidden />
       <div className="header-fade pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.75rem)]" aria-hidden />
       <header className="appbar sticky top-[max(0.5rem,env(safe-area-inset-top))] z-30 mx-3 mt-[max(0.5rem,env(safe-area-inset-top))] flex items-center gap-2 sm:mx-auto sm:max-w-xl lg:max-w-6xl lg:gap-3">
         <a href="#/conto" onClick={(e) => { e.preventDefault(); go("conto"); }} aria-label="Wallet" className="brand logo-bubble flex h-[3.6rem] w-[3.6rem] shrink-0 items-center justify-center rounded-full">
