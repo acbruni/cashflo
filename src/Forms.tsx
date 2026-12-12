@@ -11,7 +11,15 @@ export type RuleDraft = {
   category: string;
   every: Frequency;
   date: string;
+  scope: EditScope;
 };
+
+export type EditScope = "futuro" | "tutto";
+
+const SCOPES: { value: EditScope; title: string; text: string }[] = [
+  { value: "futuro", title: "È cambiato", text: "Da ora in poi. Lo storico resta com'è." },
+  { value: "tutto", title: "Correggi errore", text: "Vale anche per lo storico già registrato." },
+];
 
 export function RuleForm({
   editing,
@@ -34,6 +42,7 @@ export function RuleForm({
   const [newCat, setNewCat] = useState("");
   const [every, setEvery] = useState<Frequency>(editing?.every ?? "mese");
   const [date, setDate] = useState(() => (editing ? (nextDateOf(editing) ?? todayLocal()) : todayLocal()));
+  const [scope, setScope] = useState<EditScope>("futuro");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
 
@@ -52,7 +61,7 @@ export function RuleForm({
     if (!name.trim() || cents === null) return;
     const cat = (addingCat ? newCat : category).trim().slice(0, 40);
     if (!cat) return setError("Scrivi il nome della nuova categoria.");
-    onSave({ name: name.trim().slice(0, 60), amountCents: cents, category: cat, every, date });
+    onSave({ name: name.trim().slice(0, 60), amountCents: cents, category: cat, every, date, scope });
   };
 
   const title = "Abbonamento";
@@ -81,6 +90,27 @@ export function RuleForm({
           <DateRow label={editing ? "Prossimo" : "Primo addebito"} value={date} onChange={setDate} />
         </div>
         {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
+        {editing && (
+          <div role="radiogroup" aria-label="Come applicare la modifica" className="mt-4 grid grid-cols-2 gap-2">
+            {SCOPES.map((o) => {
+              const on = scope === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setScope(o.value)}
+                  className="scope-choice rounded-2xl px-3 py-2.5 text-left"
+                  style={on ? { background: "var(--accent-soft)", boxShadow: "inset 0 0 0 1.5px var(--accent)" } : { background: "var(--surface)", boxShadow: "inset 0 0 0 1px var(--border)" }}
+                >
+                  <span className="block text-[15px] font-semibold" style={on ? { color: "var(--accent)" } : undefined}>{o.title}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--dim)]">{o.text}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         {onDelete && !confirmDelete && (
           <button type="button" onClick={() => setConfirmDelete(true)} className="form-group mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--surface)] text-[15px] text-[var(--expense)]">
             <Trash2 size={16} aria-hidden /> Elimina abbonamento

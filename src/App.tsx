@@ -171,23 +171,34 @@ export function App() {
   const saveRule = (d: RuleDraft, editing: Rule | null, accountId?: string) => {
     const now = Date.now();
     const day = Number(d.date.slice(8, 10)) || 1;
-    const fields = { kind: "spesa" as const, every: d.every, amountCents: d.amountCents, category: d.category, note: d.name, day, startMonth: d.date.slice(0, 7) };
-    if (editing) {
-      const today = todayLocal();
+    const base = { kind: "spesa" as const, every: d.every, amountCents: d.amountCents, category: d.category, note: d.name, day };
+    if (!editing) {
       update((l) => ({
         ...l,
-        rules: l.rules.map((r) => (r.id === editing.id ? { ...r, ...fields, active: true, updatedAt: now } : r)),
-        transactions: l.transactions.map((t) => {
-          if (t.ruleId !== editing.id || t.deleted || t.date <= today) return t;
-          return { ...t, amountCents: d.amountCents, category: d.category, note: d.name, date: dayInMonth(t.date.slice(0, 7), day), updatedAt: now };
-        }),
+        rules: [...l.rules, { id: uid(), account: "conto", accountId: accountId ?? activeBankAccounts(l)[0]!.id, active: true, updatedAt: now, startMonth: d.date.slice(0, 7), ...base }],
       }));
-    } else {
-      update((l) => ({
-        ...l,
-        rules: [...l.rules, { id: uid(), account: "conto", accountId: accountId ?? activeBankAccounts(l)[0]!.id, active: true, updatedAt: now, ...fields }],
-      }));
+      return done();
     }
+    const all = d.scope === "tutto";
+    const startMonth = all ? (d.every === "anno" ? `${editing.startMonth.slice(0, 4)}-${d.date.slice(5, 7)}` : editing.startMonth) : d.date.slice(0, 7);
+    const step = d.every === "anno" ? 12 : 1;
+    const scheduled = (month: string) => {
+      if (month < startMonth) return false;
+      const [y1 = 0, m1 = 0] = startMonth.split("-").map(Number);
+      const [y2 = 0, m2 = 0] = month.split("-").map(Number);
+      return ((y2 - y1) * 12 + (m2 - m1)) % step === 0;
+    };
+    const today = todayLocal();
+    update((l) => ({
+      ...l,
+      rules: l.rules.map((r) => (r.id === editing.id ? { ...r, ...base, startMonth, active: true, updatedAt: now } : r)),
+      transactions: l.transactions.map((t) => {
+        if (t.ruleId !== editing.id || t.deleted || (!all && t.date <= today)) return t;
+        const month = t.recurrenceMonth ?? t.date.slice(0, 7);
+        if (!scheduled(month)) return { ...t, deleted: true, updatedAt: now };
+        return { ...t, amountCents: d.amountCents, category: d.category, note: d.name, date: dayInMonth(month, day), updatedAt: now };
+      }),
+    }));
     done();
   };
 
