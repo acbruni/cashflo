@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Repeat,
   Rocket,
+  ScanLine,
   Search,
   ShieldCheck,
   Smartphone,
@@ -38,6 +39,7 @@ import {
   DEFAULT_OWNER,
   DEFAULT_PATH,
   DEFAULT_REPO,
+  parseSetupLink,
   readRemote,
   setupLink,
   SyncError,
@@ -45,6 +47,7 @@ import {
 } from "./github";
 import { accountIdOf, accountOf, activeBankAccounts, bankIdOf, mergeLedgers, parseCsv, parseLedger, serializeLedger, uid, type BankAccount, type Ledger, type Tx } from "./ledger";
 import type { SyncStatus } from "./useLedger";
+import { QrScanner } from "./QrScanner";
 import { centsToInput, fmt, parseAmountToCents } from "./ui";
 
 const usesAccount = (t: Tx, id: string) => (t.kind === "trasferimento" ? bankIdOf(t) === id : accountIdOf(t) === id);
@@ -606,7 +609,8 @@ const PRIVACY: [ReactNode, string, string][] = [
   [<Smartphone size={17} />, "Dati sul tuo dispositivo", "Wallet non ha un server. I movimenti sono salvati nel browser di questo dispositivo e non lasciano il telefono o il computer, a meno che tu non scelga di sincronizzarli."],
   [<Cloud size={17} />, "Sincronizzazione facoltativa", "Se colleghi GitHub, i dati vengono scritti direttamente nella tua repository privata, senza passare da altri servizi. Solo tu puoi vederla. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso file e vengono cancellati con Cancella tutto."],
   [<KeyRound size={17} />, "Il tuo token", "Il token di GitHub resta salvato solo su questo dispositivo e può accedere unicamente alla repository dei dati che hai scelto. Puoi revocarlo in qualsiasi momento dalle impostazioni di GitHub."],
-  [<QrCode size={17} />, "Il codice QR", "Il codice QR per collegare un altro dispositivo contiene il tuo token di GitHub: chi lo inquadra può collegarsi alla repository dei tuoi dati. Trattalo come una password: non mostrarlo, fotografarlo o inviarlo ad altri. Se sospetti che qualcuno l'abbia visto, revoca il token dalle impostazioni di GitHub e creane uno nuovo."],
+  [<QrCode size={17} />, "Il codice QR", "Il codice QR e il link per collegare un altro dispositivo contengono il tuo token di GitHub: chi li ha può collegarsi alla repository dei tuoi dati. Trattali come una password: non mostrarli, fotografarli o inviarli ad altri, e se usi il link mandalo solo a te stesso. Se sospetti che qualcuno li abbia visti, revoca il token dalle impostazioni di GitHub e creane uno nuovo."],
+  [<ScanLine size={17} />, "La fotocamera", "Wallet usa la fotocamera solo quando premi Inquadra il codice QR, e solo per leggere quel codice. Le immagini non vengono salvate né inviate da nessuna parte e la fotocamera si spegne appena il codice è letto o chiudi la finestra."],
   [<EyeOff size={17} />, "Nessun tracciamento", "Niente pubblicità, statistiche o cookie di profilazione. Wallet non raccoglie, non vende e non condivide alcuna informazione."],
   [<Globe size={17} />, "Ospitata su GitHub Pages", "Come per qualsiasi sito, GitHub può registrare dati tecnici di accesso, come l'indirizzo IP, secondo la propria informativa sulla privacy."],
   [<Trash2 size={17} />, "Cancellare tutto", "In fondo alle Impostazioni, Cancella tutto elimina movimenti, abbonamenti, conti e saldi iniziali. Se GitHub è collegato, svuota anche il file nella repository privata, quindi la cancellazione vale per tutti i dispositivi collegati; al termine GitHub viene scollegato e il token rimosso. La cronologia della repository su GitHub conserva però le versioni precedenti del file: per eliminarle del tutto cancella la repository da GitHub e revoca il token."],
@@ -739,7 +743,7 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
         icon: <Cloud size={17} />,
         title: "Sincronizzare con GitHub",
         text: "Collegando una tua repository privata di GitHub ritrovi gli stessi dati su telefono, tablet e computer. La sincronizzazione parte da sola all'apertura e ogni pochi minuti; puoi forzarla da Sincronizza ora.",
-        steps: ["Apri Impostazioni › Account GitHub.", "Accedi a GitHub o registrati gratis dal collegamento nella pagina.", "Segui i passaggi numerati, uno alla volta, fino a premere Collega.", "Per un altro dispositivo usa il codice QR nella stessa pagina."],
+        steps: ["Apri Impostazioni › Account GitHub.", "Accedi a GitHub o registrati gratis dal collegamento nella pagina.", "Segui i passaggi numerati, uno alla volta, fino a premere Collega.", "Per un altro dispositivo: su quello già collegato premi Collega un altro dispositivo; su quello nuovo apri Impostazioni › Account GitHub, premi Inquadra il codice QR e inquadralo. In alternativa copia il link, mandalo a te stesso e incollalo nella stessa pagina."],
       },
       {
         icon: <Download size={17} />,
@@ -917,23 +921,38 @@ function SyncSection({
     return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }, [showQr, link]);
 
-  const connect = async (e: FormEvent) => {
-    e.preventDefault();
-    const cfg: SyncConfig = { owner: owner.trim(), repo: DEFAULT_REPO, token: token.trim(), branch: DEFAULT_BRANCH, path: DEFAULT_PATH };
-    if (!cfg.owner || !cfg.token) return setMsg("Compila nome utente e token.");
-    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(cfg.token))
-      return setMsg("Quello incollato non è un token: deve iniziare con «github_pat_». Copialo di nuovo con l'icona di copia accanto al token su GitHub.");
+  const [pasted, setPasted] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [linkMsg, setLinkMsg] = useState("");
+
+  const tryConnect = async (cfg: SyncConfig, report: (m: string) => void) => {
     setBusy(true);
-    setMsg("");
+    report("");
     try {
       await readRemote(cfg);
       setConfig(cfg);
       setToken("");
     } catch (err) {
-      setMsg(err instanceof SyncError ? err.message : "Non riesco a raggiungere GitHub. Controlla la connessione.");
+      report(err instanceof SyncError ? err.message : "Non riesco a raggiungere GitHub. Controlla la connessione.");
     } finally {
       setBusy(false);
     }
+  };
+
+  const connect = (e: FormEvent) => {
+    e.preventDefault();
+    const cfg: SyncConfig = { owner: owner.trim(), repo: DEFAULT_REPO, token: token.trim(), branch: DEFAULT_BRANCH, path: DEFAULT_PATH };
+    if (!cfg.owner || !cfg.token) return setMsg("Compila nome utente e token.");
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(cfg.token))
+      return setMsg("Quello incollato non è un token: deve iniziare con «github_pat_». Copialo di nuovo con l'icona di copia accanto al token su GitHub.");
+    void tryConnect(cfg, setMsg);
+  };
+
+  const connectLink = (e: FormEvent) => {
+    e.preventDefault();
+    const cfg = parseSetupLink(pasted.trim());
+    if (!cfg) return setLinkMsg("Questo non è un link di collegamento di Wallet. Copialo di nuovo con Copia il link dal dispositivo già collegato.");
+    void tryConnect(cfg, setLinkMsg);
   };
 
   if (config) {
@@ -961,9 +980,9 @@ function SyncSection({
           <div className="mt-4 flex flex-col items-center gap-3 rounded-2xl bg-white p-4 text-center text-[#1c2420] sm:flex-row sm:text-left">
             <div className="h-44 w-44 shrink-0" dangerouslySetInnerHTML={{ __html: qrSvg }} />
             <div className="text-sm">
-              <p className="font-semibold">Inquadra con la fotocamera dell'altro dispositivo</p>
+              <p className="font-semibold">Sull'altro dispositivo apri Wallet</p>
               <p className="mt-1 text-[#5d6862]">
-                Si apre l'app già collegata alla repo. Il codice contiene il tuo token: non mostrarlo ad altri.
+                Vai in Impostazioni › Account GitHub, premi Inquadra il codice QR e inquadra questo codice. Il codice contiene il tuo token: non mostrarlo ad altri.
               </p>
               <button
                 type="button"
@@ -986,8 +1005,41 @@ function SyncSection({
       <InfoHeader
         icon={<Cloud size={28} />}
         title="Sincronizzazione con GitHub"
-        text={`Ora i dati sono solo su questo dispositivo. Per ritrovarli su telefono, tablet e computer, Wallet può salvarli in una repository privata di GitHub, gratis. Servono circa cinque minuti, una volta sola: segui i passaggi in ordine.`}
+        text="Ora i dati sono solo su questo dispositivo. Per ritrovarli su telefono, tablet e computer, Wallet può salvarli in una repository privata di GitHub, gratis."
       />
+      <section className="mt-7">
+        <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">Già collegata su un altro dispositivo</h3>
+        <div className="card p-4">
+          <p className="text-[15px] leading-snug text-[var(--dim)]">
+            Sul dispositivo già collegato apri Impostazioni › Account GitHub › <i>Collega un altro dispositivo</i>, poi inquadra il codice QR da qui.
+          </p>
+          <button type="button" onClick={() => { setLinkMsg(""); setScanning(true); }} disabled={busy} className="btn-primary mt-3 w-full">
+            <ScanLine size={18} aria-hidden /> Inquadra il codice QR
+          </button>
+          <form onSubmit={connectLink} className="mt-3 flex gap-2">
+            <input
+              className="field min-w-0 flex-1"
+              placeholder="Oppure incolla il link"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              value={pasted}
+              onChange={(e) => { setPasted(e.target.value); setLinkMsg(""); }}
+              aria-label="Link di collegamento"
+            />
+            <button type="submit" disabled={busy || !pasted.trim()} className="btn shrink-0 !px-4 disabled:opacity-50">Collega</button>
+          </form>
+          {linkMsg && <p role="alert" className="mt-2 text-sm text-[var(--expense)]">{linkMsg}</p>}
+        </div>
+      </section>
+      {scanning && (
+        <QrScanner
+          onClose={() => setScanning(false)}
+          onFound={(cfg) => { setScanning(false); void tryConnect(cfg, setLinkMsg); }}
+        />
+      )}
+      <h3 className="mb-0 mt-9 px-4 text-[17px] font-semibold">Prima volta: collega GitHub</h3>
+      <p className="mt-1 px-4 text-[14px] leading-snug text-[var(--dim)]">Servono circa cinque minuti, una volta sola: segui i passaggi in ordine.</p>
       {SYNC_GROUPS.map((g, i) => (
         <section key={g.title} className="mt-7">
           <h3 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--dim)]">{g.title}</h3>
@@ -999,7 +1051,7 @@ function SyncSection({
       ))}
       <form onSubmit={connect} className="card mt-4 grid gap-2 p-5 sm:grid-cols-2">
         <p className="mb-1 text-[13px] leading-snug text-[var(--dim)] sm:col-span-2">
-          Il token scade dopo un anno: quando succede, ripeti i passaggi della sezione Il token e incolla qui quello nuovo. Sugli altri dispositivi non serve rifare nulla: dopo il collegamento usa il codice QR in questa pagina.
+          Il token scade dopo un anno: quando succede, ripeti i passaggi della sezione Il token e incolla qui quello nuovo.
         </p>
         <input className="field sm:col-span-2" placeholder="Utente GitHub" autoCapitalize="none" autoCorrect="off" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Utente GitHub" />
         <input className="field sm:col-span-2" type="password" placeholder="Token (github_pat_…)" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token GitHub" />

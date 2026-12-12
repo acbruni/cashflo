@@ -54,9 +54,9 @@ In fondo alle Impostazioni, **Cancella tutto** elimina movimenti, abbonamenti, c
 
 La pagina **Account GitHub** dell'applicazione riporta gli stessi passaggi in dettaglio, con collegamenti che precompilano sia il repository sia il token.
 
-Per configurare ulteriori dispositivi è sufficiente inquadrare il codice QR disponibile nella stessa pagina.
+Per configurare ulteriori dispositivi non occorre ripetere la procedura: sul dispositivo già collegato si sceglie **Collega un altro dispositivo**, che mostra un codice QR e il relativo link; sul nuovo dispositivo, in **Impostazioni → Account GitHub**, si preme **Inquadra il codice QR** oppure si incolla il link. La lettura avviene all'interno dell'applicazione, quindi funziona anche quando Wallet è installata sulla schermata Home, che su iPhone conserva i dati separatamente da Safari. La fotocamera viene attivata solo per la lettura del codice e le immagini non vengono salvate né trasmesse.
 
-**Attenzione:** il codice QR contiene il token di accesso a GitHub, quindi va trattato come una password: non va mostrato, fotografato o inviato ad altri. Se si sospetta che qualcuno l'abbia visto, è bene revocare il token dalle impostazioni di GitHub e crearne uno nuovo.
+**Attenzione:** il codice QR e il link contengono il token di accesso a GitHub, quindi vanno trattati come una password: non vanno mostrati, fotografati o inviati ad altri. Se si sospetta che qualcuno l'abbia visto, è bene revocare il token dalle impostazioni di GitHub e crearne uno nuovo.
 
 La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodicamente mentre è in uso; può essere avviata manualmente da **Impostazioni → Sincronizza ora**.
 
