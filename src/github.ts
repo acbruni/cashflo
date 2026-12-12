@@ -38,8 +38,8 @@ export function setupLink(c: SyncConfig): string {
   return `${base}#collega=${btoa(params.toString())}`;
 }
 
-export function consumeSetupLink(): SyncConfig | null {
-  const m = location.hash.match(/collega=([^&]+)/);
+export function parseSetupLink(text: string): SyncConfig | null {
+  const m = text.match(/collega=([^&\s]+)/);
   if (!m?.[1]) return null;
   try {
     const p = new URLSearchParams(atob(decodeURIComponent(m[1])));
@@ -50,11 +50,17 @@ export function consumeSetupLink(): SyncConfig | null {
       path: p.get("p") || DEFAULT_PATH,
       token: p.get("t") ?? "",
     };
-    history.replaceState(null, "", location.pathname + location.search);
     return c.owner && c.repo && c.token ? c : null;
   } catch {
     return null;
   }
+}
+
+export function consumeSetupLink(): SyncConfig | null {
+  if (!/collega=/.test(location.hash)) return null;
+  const c = parseSetupLink(location.hash);
+  history.replaceState(null, "", location.pathname + location.search);
+  return c;
 }
 
 export class SyncError extends Error {
