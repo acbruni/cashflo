@@ -5,7 +5,6 @@ import {
   Banknote,
   CalendarClock,
   Check,
-  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Cloud,
@@ -33,7 +32,6 @@ import {
   Smartphone,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import {
   DEFAULT_BRANCH,
@@ -45,9 +43,11 @@ import {
   SyncError,
   type SyncConfig,
 } from "./github";
-import { accountIdOf, activeBankAccounts, mergeLedgers, parseCsv, parseLedger, serializeLedger, uid, type BankAccount, type Ledger } from "./ledger";
+import { accountIdOf, accountOf, activeBankAccounts, bankIdOf, mergeLedgers, parseCsv, parseLedger, serializeLedger, uid, type BankAccount, type Ledger, type Tx } from "./ledger";
 import type { SyncStatus } from "./useLedger";
-import { centsToInput, fmt, parseAmountToCents, Sheet } from "./ui";
+import { centsToInput, fmt, parseAmountToCents } from "./ui";
+
+const usesAccount = (t: Tx, id: string) => (t.kind === "trasferimento" ? bankIdOf(t) === id : accountIdOf(t) === id);
 
 type ExportFile = { filename: string; content: string; mime: string };
 
@@ -82,7 +82,7 @@ export function buildCsv(l: Ledger): ExportFile {
       [
         t.date,
         t.kind === "entrata" ? "Entrata" : t.kind === "spesa" ? "Spesa" : "Trasferimento",
-        (t.account ?? "conto") === "contanti"
+        accountOf(t) === "contanti"
           ? "Contanti"
           : accounts.length > 1
             ? (accounts.find((a) => a.id === accountIdOf(t))?.name ?? "Conto")
@@ -94,10 +94,6 @@ export function buildCsv(l: Ledger): ExportFile {
     ),
   ];
   return { filename: `wallet-${new Date().toISOString().slice(0, 10)}.csv`, content: "﻿" + lines.join("\r\n"), mime: "text/csv;charset=utf-8" };
-}
-
-function Section({ children }: { title?: string; icon?: ReactNode; children: ReactNode }) {
-  return <div className="card p-5">{children}</div>;
 }
 
 function Group({ title, children }: { title?: string; children: ReactNode }) {
@@ -147,7 +143,6 @@ function Row({
 }
 
 export type SettingsPage = null | "github" | "conto" | `conto/${string}` | "contanti" | "aiuto" | "privacy" | "cerca" | "cancella" | "nuovo-conto";
-type Page = SettingsPage;
 export const SETTINGS_TITLE: Record<string, string> = {
   github: "Account GitHub",
   conto: "Saldo iniziale",
@@ -161,7 +156,7 @@ export const SETTINGS_TITLE: Record<string, string> = {
 
 export function SettingsView({
   page,
-  open,
+  open: setPage,
   ledger,
   update,
   config,
@@ -182,7 +177,6 @@ export function SettingsView({
   onDeleteAll: () => Promise<boolean>;
   hidden: boolean;
 }) {
-  const setPage = open;
   const [msg, setMsg] = useState("");
   const accounts = activeBankAccounts(ledger);
   const selectedAccountId = page?.startsWith("conto/") ? page.slice("conto/".length) : null;
@@ -233,7 +227,7 @@ export function SettingsView({
         initialBalanceCents: first.initialBalanceCents,
         initialBalanceUpdatedAt: first.initialBalanceUpdatedAt,
         transactions: l.transactions.map((x) =>
-          !x.deleted && accountIdOf(x) === account.id ? { ...x, deleted: true, updatedAt: now } : x,
+          !x.deleted && usesAccount(x, account.id) ? { ...x, deleted: true, updatedAt: now } : x,
         ),
         rules: l.rules.map((x) =>
           !x.deleted && accountIdOf(x) === account.id ? { ...x, active: false, deleted: true, updatedAt: now } : x,
@@ -260,7 +254,7 @@ export function SettingsView({
           accounts: activeBankAccounts(incoming).map((a) => ({ ...a, initialBalanceUpdatedAt: now, updatedAt: now })),
         };
         update((l) => mergeLedgers(l, stamped));
-        setMsg(`Importati ${incoming.transactions.length} movimenti.`);
+        setMsg(`Importati ${incoming.transactions.filter((t) => !t.deleted).length} movimenti.`);
       } else {
         const txs = parseCsv(text);
         if (txs.length === 0) throw new Error("nessun movimento trovato");
@@ -374,7 +368,7 @@ export function SettingsView({
           account={selectedAccount}
           canDelete={accounts.length > 1}
           deleteHasData={
-            ledger.transactions.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id) ||
+            ledger.transactions.some((x) => !x.deleted && usesAccount(x, selectedAccount.id)) ||
             ledger.rules.some((x) => !x.deleted && accountIdOf(x) === selectedAccount.id)
           }
           onSave={(name, cents) => saveAccount(selectedAccount, name, cents)}
@@ -565,10 +559,10 @@ function AccountPage({
               : "Eliminare questo conto?"}
           </p>
           <div className="flex justify-center gap-2">
-          <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
-            Annulla
-          </button>
-            <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>
+            <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+              Annulla
+            </button>
+            <button type="button" className="btn btn-danger" onClick={onDelete}>
               Sì, elimina
             </button>
           </div>
@@ -751,11 +745,24 @@ const HELP_SECTIONS: { title: string; items: HelpItem[] }[] = [
       {
         icon: <Keyboard size={17} />,
         title: "Scorciatoie sul computer",
-        text: "1 e 2 aprono Conto e Contanti, N aggiunge un movimento, / apre la ricerca, H nasconde o mostra gli importi.",
+        text: "1 e 2 aprono Conto e Contanti, N aggiunge un'uscita, E un'entrata, / apre la ricerca, H nasconde o mostra gli importi.",
       },
     ],
   },
 ];
+
+function Steps({ items, className }: { items: ReactNode[]; className: string }) {
+  return (
+    <ol className={className}>
+      {items.map((st, n) => (
+        <li key={n} className="flex gap-2.5 text-[15px] leading-snug">
+          <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">{n + 1}</span>
+          <span>{st}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function HelpSection({ title, items }: { title: string; items: HelpItem[] }) {
   return (
@@ -768,16 +775,7 @@ function HelpSection({ title, items }: { title: string; items: HelpItem[] }) {
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold">{it.title}</span>
               <span className="mt-0.5 block text-[15px] leading-snug text-[var(--dim)]">{it.text}</span>
-              {it.steps && (
-                <ol className="mt-2.5 space-y-1.5">
-                  {it.steps.map((st, n) => (
-                    <li key={n} className="flex gap-2.5 text-[15px] leading-snug">
-                      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">{n + 1}</span>
-                      <span>{st}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {it.steps && <Steps items={it.steps} className="mt-2.5 space-y-1.5" />}
             </span>
           </li>
         ))}
@@ -820,6 +818,54 @@ function HelpPage() {
     </div>
   );
 }
+
+const SYNC_STEPS: ReactNode[] = [
+  <>
+    <a className="underline" href="https://github.com/login" target="_blank" rel="noreferrer">
+      Accedi a GitHub
+    </a>
+    . Se non hai un account,{" "}
+    <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
+      registrati gratis
+    </a>
+    , conferma l'email e poi accedi.
+  </>,
+  <>
+    Apri{" "}
+    <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
+      New repository
+    </a>
+    : il nome e la visibilità sono già compilati.
+  </>,
+  <>
+    Chiama la repository <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
+    Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
+  </>,
+  <>
+    Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
+  </>,
+  <>
+    Premi <i>Generate new token</i>.
+  </>,
+  <>
+    In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
+    lascia il tuo nome utente.
+  </>,
+  <>
+    In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
+    seleziona solo <b>{DEFAULT_REPO}</b>.
+  </>,
+  <>
+    In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
+    altri permessi non servono: lasciali come sono.
+  </>,
+  <>
+    Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
+  </>,
+  <>
+    Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
+  </>,
+];
 
 function SyncSection({
   config,
@@ -869,7 +915,7 @@ function SyncSection({
 
   if (config) {
     return (
-      <Section title="Sincronizzazione" icon={<Cloud size={15} aria-hidden />}>
+      <div className="card p-5">
         <p className="text-sm">
           Collegata a <b>{config.owner}/{config.repo}</b>
           <span className="text-[var(--dim)]"> · file {config.path}</span>
@@ -908,7 +954,7 @@ function SyncSection({
             </div>
           </div>
         )}
-      </Section>
+      </div>
     );
   }
 
@@ -922,82 +968,7 @@ function SyncSection({
       <ul className="card mt-4 overflow-hidden">
         <li className="px-4 py-4">
           <span className="block min-w-0">
-            <ol className="space-y-2.5">
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">1</span>
-                <span>
-                  <a className="underline" href="https://github.com/login" target="_blank" rel="noreferrer">
-                    Accedi a GitHub
-                  </a>
-                  . Se non hai un account,{" "}
-                  <a className="underline" href="https://github.com/signup" target="_blank" rel="noreferrer">
-                    registrati gratis
-                  </a>
-                  , conferma l'email e poi accedi.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">2</span>
-                <span>
-                  Apri{" "}
-                  <a className="underline" href={`https://github.com/new?name=${encodeURIComponent(DEFAULT_REPO)}&visibility=private&description=${encodeURIComponent("I miei dati di Wallet")}`} target="_blank" rel="noreferrer">
-                    New repository
-                  </a>
-                  : il nome e la visibilità sono già compilati.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">3</span>
-                <span>
-                  Chiama la repository <b>{DEFAULT_REPO}</b> e controlla che sia spuntata la voce <i>Private</i>.
-                  Attiva <i>Add a README file</i>, poi premi <i>Create repository</i>.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">4</span>
-                <span>
-                  Vai in <i>Settings</i> › <i>Developer settings</i> › <i>Personal access tokens</i> › <i>Fine-grained tokens</i>.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">5</span>
-                <span>
-                  Premi <i>Generate new token</i>.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">6</span>
-                <span>
-                  In <i>Token name</i> scrivi <b>Wallet</b>, in <i>Expiration</i> scegli <b>365 days</b> e in <i>Resource owner</i>{" "}
-                  lascia il tuo nome utente.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">7</span>
-                <span>
-                  In <i>Repository access</i> scegli <i>Only select repositories</i>. Poi, in <i>Select repositories</i>,
-                  seleziona solo <b>{DEFAULT_REPO}</b>.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">8</span>
-                <span>
-                  In <i>Permissions</i> › <i>Repository permissions</i> imposta <i>Contents</i> su <i>Read and write</i>. Gli
-                  altri permessi non servono: lasciali come sono.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">9</span>
-                <span>
-                  Premi <i>Generate token</i> e copia subito il token con l'icona di copia: GitHub lo mostra una volta sola.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-[15px] leading-snug">
-                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[12px] font-bold text-[var(--accent)]">10</span>
-                <span>
-                  Torna in Wallet, scrivi qui sotto il tuo nome utente GitHub, incolla il token e premi <b>Collega</b>.
-                </span>
-              </li>            </ol>
+            <Steps items={SYNC_STEPS} className="space-y-2.5" />
             <p className="mt-3.5 text-[15px] leading-snug text-[var(--dim)]">
               Il token scade dopo un anno. Quando succede, crea un nuovo token ripetendo i passaggi 4–9 e incollalo qui.
             </p>

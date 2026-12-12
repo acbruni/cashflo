@@ -1,39 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
-import {
-  ArrowDownLeft,
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ArrowUpRight,
-  Banknote,
-  CalendarClock,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Landmark,
-  Pencil,
-  Plus,
-  Repeat,
-  Target,
-  Trash2,
-} from "lucide-react";
-import {
-  balanceAt,
-  futureOneOff,
-  liveRules,
-  liveTx,
-  monthlyCost,
-  monthsFor,
-  nextDateOf,
-  shiftDay,
-  signed,
-  upcoming,
-  type Scope,
-} from "./finance";
+import { ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, Eye, EyeOff, Landmark, Plus, Repeat } from "lucide-react";
+import { balanceAt, liveRules, liveTx, monthlyCost, monthsFor, nextDateOf } from "./finance";
 import { HistorySection, type RowActions } from "./History";
 import { accountIdOf, accountOf, activeBankAccounts, todayLocal, type Account, type BankAccount, type Ledger, type MoneyKind, type Rule } from "./ledger";
-import { fmt, fmtSigned, monthLabel, monthName } from "./ui";
+import { fmt, monthName } from "./ui";
 
 export type Tab = "conto" | "contanti";
 
@@ -44,11 +14,8 @@ export type ViewProps = {
   monthKey: string;
   actions: RowActions;
   focusMonth: string | null;
-  go: (t: Tab) => void;
   onAdd: (kind: MoneyKind, account: Account, accountId?: string) => void;
   onRule: (rule: Rule | null, accountId?: string) => void;
-  onTransfer: (dir: "prelievo" | "versamento") => void;
-  onSettings: () => void;
 };
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`));
@@ -56,11 +23,6 @@ const endOfMonth = (key: string) => {
   const [y = 1970, m = 1] = key.split("-").map(Number);
   return `${key}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
 };
-const daysLeftInMonth = () => {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
-};
-
 function EyeButton({ hidden, setHidden }: { hidden: boolean; setHidden: ViewProps["setHidden"] }) {
   return (
     <button
@@ -127,9 +89,7 @@ function AddCard({ title, onClick }: { title: string; onClick: () => void }) {
       >
         <Plus size={21} aria-hidden />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold">{title}</span>
-      </span>
+      <span className="min-w-0 flex-1 text-base font-semibold">{title}</span>
       <ChevronRight size={20} aria-hidden className="shrink-0 text-[var(--dim)]" />
     </button>
   );
@@ -140,15 +100,6 @@ function FixedAddButton({ onClick }: { onClick: () => void }) {
     <button type="button" onClick={onClick} className="m3-add-fixed">
       <Plus size={22} aria-hidden />
       <span>Nuovo movimento</span>
-    </button>
-  );
-}
-
-export function Fab({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="m3-fab" aria-label={label}>
-      <Plus size={22} aria-hidden />
-      <span>{label}</span>
     </button>
   );
 }
@@ -164,7 +115,6 @@ function PageLayout({ side, main }: { side: ReactNode; main: ReactNode }) {
 
 function RuleRow({ rule, hidden, onClick }: { rule: Rule; hidden: boolean; onClick: () => void }) {
   const next = nextDateOf(rule);
-  const income = rule.kind === "entrata";
   const when = rule.every === "anno" ? "ogni anno" : "ogni mese";
   return (
     <li>
@@ -172,7 +122,7 @@ function RuleRow({ rule, hidden, onClick }: { rule: Rule; hidden: boolean; onCli
         <span
           aria-hidden
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-          style={{ background: income ? "var(--accent-soft)" : "var(--expense-soft)", color: income ? "var(--accent)" : "var(--expense)" }}
+          style={{ background: "var(--expense-soft)", color: "var(--expense)" }}
         >
           {(rule.note || rule.category).charAt(0).toUpperCase()}
         </span>
@@ -181,8 +131,8 @@ function RuleRow({ rule, hidden, onClick }: { rule: Rule; hidden: boolean; onCli
           <span className="block truncate text-[13px] text-[var(--dim)]">{rule.category} · {when}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="font-display block text-lg font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : income ? "var(--accent)" : "var(--expense)" }}>
-            {hidden ? fmt(0, true) : `${income ? "+" : "−"}${fmt(rule.amountCents, false)}`}
+          <span className="font-display block text-lg font-semibold tabular-nums" style={{ color: hidden ? "var(--dim)" : "var(--expense)" }}>
+            {hidden ? fmt(0, true) : `−${fmt(rule.amountCents, false)}`}
           </span>
           {next && <span className="block text-[12px] text-[var(--dim)]">prossimo {shortDate(next)}</span>}
         </span>
@@ -245,13 +195,11 @@ function AccountContent({ p, account, single }: { p: ViewProps; account: BankAcc
         </>
       }
       main={
-        <>
-          <div>
-            <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto", account.id)} />
-            <FixedAddButton onClick={() => p.onAdd("spesa", "conto", account.id)} />
-            <HistorySection ledger={ledger} scope={account.id} hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
-          </div>
-        </>
+        <div>
+          <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "conto", account.id)} />
+          <FixedAddButton onClick={() => p.onAdd("spesa", "conto", account.id)} />
+          <HistorySection ledger={ledger} scope={account.id} hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} />
+        </div>
       }
     />
   );
@@ -298,8 +246,7 @@ export function AccountView(p: ViewProps) {
 
 export function CashView(p: ViewProps) {
   const { ledger, hidden, monthKey } = p;
-  const today = todayLocal();
-  const balance = balanceAt(ledger, "contanti", today);
+  const balance = balanceAt(ledger, "contanti", todayLocal());
   const month = useMemo(() => {
     let inc = 0;
     let exp = 0;
@@ -353,7 +300,7 @@ export function CashView(p: ViewProps) {
         <div>
           <AddCard title="Aggiungi movimento" onClick={() => p.onAdd("spesa", "contanti")} />
           <FixedAddButton onClick={() => p.onAdd("spesa", "contanti")} />
-          <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} emptyText="" />
+          <HistorySection ledger={ledger} scope="contanti" hidden={hidden} monthKey={monthKey} actions={p.actions} focusMonth={p.focusMonth} />
         </div>
       }
     />
@@ -364,5 +311,3 @@ export const TABS: { id: Tab; label: string; icon: (s: number) => ReactNode }[] 
   { id: "conto", label: "Conto", icon: (s) => <Landmark size={s} aria-hidden /> },
   { id: "contanti", label: "Contanti", icon: (s) => <Banknote size={s} aria-hidden /> },
 ];
-
-export type { Scope };

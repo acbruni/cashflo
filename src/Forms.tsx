@@ -1,119 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ChevronRight, Trash2 } from "lucide-react";
-import { todayLocal, type Frequency, type MoneyKind, type Rule, type Tx } from "./ledger";
+import { useMemo, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
 import { nextDateOf } from "./finance";
-import { DEFAULT_CATEGORIES, dateLabel } from "./TxForm";
-import { centsToInput, isTouch, parseAmountToCents, Segmented, Sheet } from "./ui";
-
-const NEW_CATEGORY = "__nuova__";
-const row = "flex min-h-[46px] items-center gap-3 px-4 [&>span]:text-[15px]";
-
-function FormHeader({
-  title,
-  onCancel,
-  onConfirm,
-  confirmLabel,
-  canConfirm,
-  color,
-}: {
-  title: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  confirmLabel: string;
-  canConfirm: boolean;
-  color: string;
-}) {
-  return (
-    <div className="form-header grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-1 pt-2 sm:pt-4">
-      <button type="button" onClick={onCancel} className="form-cancel justify-self-start px-1 py-2 text-[17px]" style={{ color }}>
-        Annulla
-      </button>
-      <h2 className="text-[17px] font-semibold">{title}</h2>
-      <button
-        type="button"
-        onClick={onConfirm}
-        disabled={!canConfirm}
-        className="form-confirm justify-self-end px-1 py-2 text-[17px] font-semibold disabled:opacity-35"
-        style={{ color }}
-      >
-        {confirmLabel}
-      </button>
-    </div>
-  );
-}
-
-function AmountInput({ value, onChange, color, label }: { value: string; onChange: (v: string) => void; color: string; label: string }) {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!isTouch()) ref.current?.focus();
-  }, []);
-  return (
-    <>
-      <label htmlFor="importo" className="sr-only">{label}</label>
-      <div className="mt-3 flex items-baseline justify-center gap-1.5" style={{ color }}>
-        <input
-          ref={ref}
-          id="importo"
-          type="text"
-          inputMode="decimal"
-          enterKeyHint="done"
-          autoComplete="off"
-          placeholder="0,00"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="font-display min-w-0 max-w-full bg-transparent text-right text-[44px] font-semibold leading-tight outline-none placeholder:opacity-35"
-          style={{ color, width: `${Math.max(4, value.length) + 0.4}ch` }}
-        />
-        <span className="font-display text-[32px] font-semibold">€</span>
-      </div>
-    </>
-  );
-}
-
-function SelectRow({ label, shown, value, onChange, children }: { label: string; shown: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className={`${row} relative`}>
-      <span className="flex-1 text-[15px]">{label}</span>
-      <span className="truncate text-[15px] text-[var(--dim)]">{shown}</span>
-      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0">
-        {children}
-      </select>
-    </label>
-  );
-}
-
-function DateRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className={`${row} relative`}>
-      <span className="flex-1 text-[15px]">{label}</span>
-      <span className="text-[15px] text-[var(--dim)]">{dateLabel(value)}</span>
-      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--dim)]" />
-      <input type="date" aria-label={label} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0" />
-    </label>
-  );
-}
-
-function TextRow({ label, value, onChange, placeholder, autoFocus = false }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
-  return (
-    <label className={row}>
-      <span className="text-[15px]">{label}</span>
-      <input
-        type="text"
-        maxLength={60}
-        autoFocus={autoFocus}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-[var(--hint)]"
-      />
-    </label>
-  );
-}
+import { AmountInput, CategoryRows, DateRow, DEFAULT_CATEGORIES, FormHeader, NEW_CATEGORY, row, SelectRow, TextRow, withUsed } from "./formParts";
+import { todayLocal, type Frequency, type Rule, type Tx } from "./ledger";
+import { centsToInput, parseAmountToCents, Segmented, Sheet } from "./ui";
 
 export type RuleDraft = {
   name: string;
-  kind: MoneyKind;
   amountCents: number;
   category: string;
   every: Frequency;
@@ -130,12 +23,11 @@ export function RuleForm({
 }: {
   editing: Rule | null;
   accountName?: string;
-  usedCategories: Record<MoneyKind, string[]>;
+  usedCategories: string[];
   onSave: (d: RuleDraft) => void;
   onDelete: (() => void) | null;
   onClose: () => void;
 }) {
-  const kind: MoneyKind = "spesa";
   const [name, setName] = useState(editing?.note ?? "");
   const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
   const [category, setCategory] = useState(editing?.category ?? "Abbonamenti");
@@ -145,12 +37,10 @@ export function RuleForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
 
-  const categories = useMemo(() => {
-    const base = kind === "spesa" ? ["Abbonamenti", ...DEFAULT_CATEGORIES.spesa] : [...DEFAULT_CATEGORIES.entrata];
-    for (const c of usedCategories[kind]) if (!base.includes(c)) base.push(c);
-    if (editing && editing.kind === kind && !base.includes(editing.category)) base.push(editing.category);
-    return base;
-  }, [kind, usedCategories, editing]);
+  const categories = useMemo(
+    () => withUsed(["Abbonamenti", ...DEFAULT_CATEGORIES.spesa], usedCategories, editing?.category),
+    [usedCategories, editing],
+  );
 
   const color = "var(--expense)";
   const cents = parseAmountToCents(amount);
@@ -162,7 +52,7 @@ export function RuleForm({
     if (!name.trim() || cents === null) return;
     const cat = (addingCat ? newCat : category).trim().slice(0, 40);
     if (!cat) return setError("Scrivi il nome della nuova categoria.");
-    onSave({ name: name.trim().slice(0, 60), kind, amountCents: cents, category: cat, every, date });
+    onSave({ name: name.trim().slice(0, 60), amountCents: cents, category: cat, every, date });
   };
 
   const title = "Abbonamento";
@@ -174,7 +64,7 @@ export function RuleForm({
       header={<FormHeader title={title} onCancel={onClose} onConfirm={() => submit()} confirmLabel={editing ? "Salva" : "Aggiungi"} canConfirm={canSave} color={color} />}
     >
       <form onSubmit={submit} className="pt-2">
-        <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(""); }} color={color} label="Importo in euro" />
+        <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(""); }} color={color} />
         <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
           <TextRow label="Nome" value={name} onChange={(v) => { setName(v); setError(""); }} placeholder="Netflix, palestra…" />
           {accountName && (
@@ -183,15 +73,7 @@ export function RuleForm({
               <span className="max-w-[55%] truncate text-[15px] text-[var(--dim)]">{accountName}</span>
             </div>
           )}
-          <SelectRow label="Categoria" shown={addingCat ? "Nuova categoria" : category} value={category} onChange={(v) => { setCategory(v); setError(""); }}>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-            <option value={NEW_CATEGORY}>Nuova categoria…</option>
-          </SelectRow>
-          {addingCat && (
-            <div className={row}>
-              <input autoFocus aria-label="Nome della nuova categoria" placeholder="Nome della nuova categoria" maxLength={40} value={newCat} onChange={(e) => setNewCat(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-            </div>
-          )}
+          <CategoryRows categories={categories} category={category} onCategory={(v) => { setCategory(v); setError(""); }} newCat={newCat} onNewCat={setNewCat} />
           <SelectRow label="Frequenza" shown={every === "mese" ? "Ogni mese" : "Ogni anno"} value={every} onChange={(v) => setEvery(v as Frequency)}>
             <option value="mese">Ogni mese</option>
             <option value="anno">Ogni anno</option>
@@ -209,7 +91,7 @@ export function RuleForm({
             <p className="text-sm">Verranno eliminati anche tutti i movimenti registrati da questo abbonamento.</p>
             <div className="mt-2 flex justify-center gap-2">
               <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>Annulla</button>
-              <button type="button" className="btn !bg-[var(--expense)] !text-white" onClick={onDelete}>Elimina</button>
+              <button type="button" className="btn btn-danger" onClick={onDelete}>Elimina</button>
             </div>
           </div>
         )}
@@ -221,24 +103,11 @@ export function RuleForm({
 
 export type TransferDraft = { direction: "prelievo" | "versamento"; amountCents: number; date: string; note: string };
 
-export function TransferForm({
-  editing,
-  initialDirection = "prelievo",
-  onSave,
-  onClose,
-}: {
-  editing: Tx | null;
-  initialDirection?: TransferDraft["direction"];
-  onSave: (d: TransferDraft) => void;
-  onClose: () => void;
-}) {
-  const [direction, setDirection] = useState<TransferDraft["direction"]>(
-    editing ? (editing.account === "conto" ? "versamento" : "prelievo") : initialDirection,
-  );
-  const [amount, setAmount] = useState(editing ? centsToInput(editing.amountCents) : "");
-  const [date, setDate] = useState(editing?.date ?? todayLocal());
-  const [note, setNote] = useState(editing?.note ?? "");
-  const [error, setError] = useState("");
+export function TransferForm({ editing, onSave, onClose }: { editing: Tx; onSave: (d: TransferDraft) => void; onClose: () => void }) {
+  const [direction, setDirection] = useState<TransferDraft["direction"]>(editing.account === "contanti" ? "prelievo" : "versamento");
+  const [amount, setAmount] = useState(centsToInput(editing.amountCents));
+  const [date, setDate] = useState(editing.date);
+  const [note, setNote] = useState(editing.note);
   const cents = parseAmountToCents(amount);
   const color = "var(--accent)";
   const submit = (e?: FormEvent) => {
@@ -246,13 +115,13 @@ export function TransferForm({
     if (cents === null) return;
     onSave({ direction, amountCents: cents, date, note: note.trim().slice(0, 200) });
   };
-  const title = editing ? "Modifica" : direction === "prelievo" ? "Prelievo" : "Versamento";
+  const title = "Modifica";
   return (
     <Sheet
       title={title}
       onClose={onClose}
       center
-      header={<FormHeader title={title} onCancel={onClose} onConfirm={() => submit()} confirmLabel={editing ? "Salva" : "Registra"} canConfirm={cents !== null} color={color} />}
+      header={<FormHeader title={title} onCancel={onClose} onConfirm={() => submit()} confirmLabel="Salva" canConfirm={cents !== null} color={color} />}
     >
       <form onSubmit={submit} className="pt-2">
         <Segmented
@@ -264,16 +133,15 @@ export function TransferForm({
             { value: "versamento", label: "Versamento", activeBg: "var(--accent)", activeFg: "var(--on-accent)" },
           ]}
         />
-        <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(""); }} color={color} label="Importo in euro" />
+        <AmountInput value={amount} onChange={setAmount} color={color} />
         <p className="text-center text-sm text-[var(--dim)]">
           {direction === "prelievo" ? "Dal conto ai contanti" : "Dai contanti al conto"}
         </p>
         <div className="form-group mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-[var(--surface)]">
           <DateRow label="Data" value={date} onChange={setDate} />
-          <TextRow label="Nota" value={note} onChange={setNote} placeholder="Facoltativa" />
+          <TextRow label="Nota" value={note} onChange={setNote} placeholder="Facoltativa" maxLength={200} />
         </div>
-        {error && <p role="alert" className="mt-2 px-1 text-sm text-[var(--expense)]">{error}</p>}
-        <button type="submit" className="sr-only">Registra</button>
+        <button type="submit" className="sr-only">Salva</button>
       </form>
     </Sheet>
   );

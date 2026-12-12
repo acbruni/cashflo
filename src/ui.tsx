@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { isAndroid } from "./platform";
 
 const money = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
-export const HIDDEN = "••••";
+const HIDDEN = "••••";
 
 export function fmt(cents: number, hidden: boolean) {
   return hidden ? HIDDEN : money.format(cents / 100);
@@ -40,20 +40,16 @@ export const isTouch = () => typeof window !== "undefined" && window.matchMedia(
 
 export function Sheet({
   title,
-  icon,
   onClose,
   children,
-  wide = false,
   header,
   center = false,
 }: {
   center?: boolean;
   header?: ReactNode;
   title: string;
-  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
-  wide?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const suppressBackdropUntil = useRef(0);
@@ -76,7 +72,7 @@ export function Sheet({
     };
   }, []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -84,7 +80,7 @@ export function Sheet({
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, []);
   return (
     <div
       className={`sheet-backdrop fixed inset-0 z-50 flex justify-center ${center ? "sheet-center items-center px-4 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]" : "items-end sm:items-center sm:p-6"}`}
@@ -103,24 +99,21 @@ export function Sheet({
           const el = e.target as HTMLElement;
           if (el.tagName === "SELECT" || el.tagName === "INPUT") suppressBackdropUntil.current = Date.now() + 1500;
         }}
-        className={`sheet-panel box-border flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden bg-[var(--surface)] text-[var(--text)] shadow-2xl ${center ? "max-w-md rounded-[28px]" : `rounded-t-[22px] sm:rounded-[22px] ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}`}
+        className={`sheet-panel box-border flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden bg-[var(--surface)] text-[var(--text)] shadow-2xl ${center ? "max-w-md rounded-[28px]" : "rounded-t-[22px] sm:max-w-lg sm:rounded-[22px]"}`}
       >
         {!center && <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border)] sm:hidden" aria-hidden />}
         {header ?? (
-        <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-3 sm:pt-5">
-          <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
-            {icon}
-            <span className="truncate">{title}</span>
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Chiudi"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]"
-          >
-            <X size={18} aria-hidden />
-          </button>
-        </div>
+          <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-3 sm:pt-5">
+            <h2 className="min-w-0 truncate text-lg font-semibold">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-alt)]"
+            >
+              <X size={18} aria-hidden />
+            </button>
+          </div>
         )}
         <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${center ? "pb-5" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]"}`}>
           {children}
@@ -135,13 +128,11 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
-  size = "md",
 }: {
   value: T;
   options: { value: T; label: ReactNode; activeBg?: string; activeFg?: string }[];
   onChange: (v: T) => void;
   label: string;
-  size?: "sm" | "md";
 }) {
   return (
     <div role="group" aria-label={label} className="flex gap-1 rounded-full bg-[var(--surface-alt)] p-1">
@@ -153,7 +144,7 @@ export function Segmented<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full font-medium transition-colors ${size === "sm" ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm"}`}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors"
             style={
               active
                 ? { background: o.activeBg ?? "var(--surface)", color: o.activeFg ?? "var(--text)", boxShadow: "0 1px 3px rgb(0 0 0 / 0.12)" }
