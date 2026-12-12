@@ -12,8 +12,8 @@ Il menu, posto in alto accanto al logo, comprende due sezioni e le impostazioni.
 
 - **Saldo del conto**, con entrate e uscite del mese corrente e saldo previsto a fine mese
 - **Più conti (facoltativo):** dalle Impostazioni si può aggiungere un secondo conto, con un nome e il suo saldo iniziale; da quel momento la pagina Conto diventa una lista di conti apribili uno alla volta, ciascuno con saldo, abbonamenti, movimenti e storico propri. Con un conto solo la pagina resta com'era
-- **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo; eliminando un abbonamento vengono rimossi anche tutti i movimenti che ha generato
-- **Storico** per anni e mesi, con la ripartizione delle uscite per categoria; ogni movimento può essere modificato o eliminato, e l'eliminazione si riflette ovunque
+- **Abbonamenti:** uscite fisse mensili o annuali, registrate automaticamente a ogni scadenza, con il costo mensile complessivo. Una modifica può essere salvata come **Nuovo prezzo**, valida dal prossimo addebito senza alterare lo storico, oppure come **Modifica**, che corregge anche i movimenti già registrati. Eliminando un abbonamento vengono rimossi anche tutti i movimenti che ha generato
+- **Storico** per anni e mesi, con la ripartizione delle uscite per categoria; ogni movimento può essere modificato o eliminato, e l'eliminazione si riflette ovunque. La modifica di un addebito generato da un abbonamento vale soltanto per quel mese e non viene sovrascritta da successive modifiche dell'abbonamento
 
 ### Contanti
 
@@ -44,13 +44,15 @@ Al primo avvio è possibile scegliere dove conservare i propri movimenti:
 In entrambi i casi i dati non transitano da server di terze parti e non vengono raccolti, analizzati o condivisi. Anche nomi e saldi dei conti aggiuntivi stanno nello stesso posto degli altri dati e vengono cancellati con **Cancella tutto**. Il token di accesso a GitHub è conservato
 esclusivamente sul dispositivo.
 
-In fondo alle Impostazioni, **Cancella tutto** elimina i dati da questo dispositivo e, se la sincronizzazione è attiva, svuota il file nella repository privata, raggiungendo anche gli altri dispositivi collegati; GitHub viene scollegato e il token rimosso dal dispositivo. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
+In fondo alle Impostazioni, **Cancella tutto** elimina movimenti, abbonamenti, conti e saldi iniziali. Se la sincronizzazione è attiva, svuota anche il file nella repository privata, e la cancellazione si estende così a tutti i dispositivi collegati; al termine GitHub viene scollegato e il token rimosso. La cronologia della repository conserva però le versioni precedenti del file: per eliminarle del tutto occorre cancellare la repository da GitHub e revocare il token.
 
 ### Configurazione della sincronizzazione
 
-1. Creare un repository **privato** destinato ai dati, ad esempio `wallet-dati`.
-2. Generare un *fine-grained personal access token* da [questa pagina](https://github.com/settings/personal-access-tokens/new), limitando l'accesso al solo repository dei dati e concedendo il permesso **Contents: Read and write**.
-3. Nell'applicazione, aprire **Impostazioni → Account GitHub** e inserire nome utente, nome del repository e token.
+1. Creare un repository **privato** denominato `wallet-dati`.
+2. Generare un *fine-grained personal access token* limitato al solo repository dei dati, con il permesso **Contents: Read and write** e scadenza di un anno.
+3. Nell'applicazione, aprire **Impostazioni → Account GitHub** e inserire nome utente e token.
+
+La pagina **Account GitHub** dell'applicazione riporta gli stessi passaggi in dettaglio, con collegamenti che precompilano sia il repository sia il token.
 
 Per configurare ulteriori dispositivi è sufficiente inquadrare il codice QR disponibile nella stessa pagina.
 
@@ -64,7 +66,7 @@ La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodi
 - **Android:** in Chrome, *menu → Installa app*.
 - **Mac:** in Safari, *File → Aggiungi al Dock*.
 
-L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante; su Android segue Material 3, con indicatori di navigazione, pulsante di azione flottante, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
+L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante; su Android segue Material 3, con indicatori di navigazione, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
 
 ## Sviluppo
 
@@ -76,3 +78,9 @@ npm run dev
 Tecnologie: React, TypeScript, Vite, Tailwind CSS.
 
 La pubblicazione su GitHub Pages avviene automaticamente a ogni push sul branch `main`.
+
+## Manutenzione
+
+- **Dipendenze:** Dependabot verifica il primo giorno di ogni mese la presenza di aggiornamenti per le librerie e per le GitHub Actions e, se necessario, apre una pull request. In caso di errori di compilazione la pubblicazione si interrompe e il sito resta alla versione precedente.
+- **Token:** il token di sincronizzazione scade dopo un anno e va rigenerato seguendo i passaggi della pagina **Account GitHub**; nel frattempo i dati restano disponibili sul dispositivo.
+- **Compatibilità dei dati:** il file dei dati riporta un numero di versione; le versioni precedenti vengono lette e convertite automaticamente.
