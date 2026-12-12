@@ -6,7 +6,7 @@ Wallet è un'applicazione web per la gestione delle finanze personali. Tiene sep
 
 ## Sezioni
 
-Il menu, posto in alto accanto al logo, comprende due sezioni e le impostazioni.
+Il menu comprende due sezioni e le impostazioni. Su telefono è collocato in basso e il logo compare al centro, sopra il titolo della pagina; sul computer menu e logo si trovano in alto.
 
 ### Conto
 
@@ -66,7 +66,7 @@ La sincronizzazione avviene all'apertura dell'app, al ritorno sull'app e periodi
 - **Android:** in Chrome, *menu → Installa app*.
 - **Mac:** in Safari, *File → Aggiungi al Dock*.
 
-L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante; su Android segue Material 3, con indicatori di navigazione, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
+L'interfaccia si adatta al sistema operativo: su iPhone, iPad e Mac adotta lo stile Apple, con superfici traslucide e barra di navigazione flottante in basso; su Android segue Material 3, con indicatori di navigazione, pannelli dal basso, supporto al tasto Indietro e scorciatoie sull'icona dell'app. Sul computer le sezioni sono raggiungibili anche dalla tastiera.
 
 ## Sviluppo
 
